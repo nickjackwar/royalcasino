@@ -700,7 +700,7 @@ body::after{
   <div class="gate-card">
     <h2>SPIN 2 WIN</h2>
     <p>Admin panel password dalein</p>
-    <input type="password" maxlength="4" id="startupPassword" placeholder="****" onkeydown="if(event.key==='Enter')checkStartupPassword()">
+    <input type="password" maxlength="12" id="startupPassword" placeholder="Password" onkeydown="if(event.key==='Enter')checkStartupPassword()">
     <button type="button" onclick="checkStartupPassword()">Unlock</button>
     <div id="startupError"></div>
   </div>
@@ -959,6 +959,33 @@ function checkStartupPassword() {
   const field = document.getElementById("startupPassword");
   const err = document.getElementById("startupError");
   const pass = field ? field.value.trim() : "";
+  if (isNewIdUser && devId && devId !== "ADMIN") {
+    const accounts = safeJson(readStore("g_account_credentials", "{}"), {});
+    const localPass = accounts[devId] && accounts[devId].password ? String(accounts[devId].password) : "";
+    const unlockOk = function() {
+      setGateLocked(false);
+      document.body.style.overflowX = "hidden";
+      if (err) err.textContent = "";
+    };
+    const unlockFail = function() {
+      if (field) { field.value = ""; field.focus(); }
+      if (err) err.textContent = "Galat password. Dobara try karein.";
+    };
+    if (localPass && pass === localPass) {
+      unlockOk();
+      return;
+    }
+    if (db) {
+      db.ref("accounts/" + devId + "/password").once("value").then(function(snap) {
+        const cloudPass = snap.exists() ? String(snap.val()) : "";
+        if (cloudPass && pass === cloudPass) unlockOk();
+        else unlockFail();
+      }).catch(unlockFail);
+      return;
+    }
+    unlockFail();
+    return;
+  }
   const pin = getCurrentAdminPin();
   if (pass === pin) {
     setGateLocked(false);
@@ -1012,50 +1039,38 @@ function safeJson(raw, fb) { try { return JSON.parse(raw); } catch (e) { return 
 let devId = "ADMIN";
 let isNewIdUser = false;
 try {
-  if (readStore("g_admin_only_v25", "") !== "1") {
-    const prevCreated = safeJson(readStore("g_created_ids", "[]"), []);
-    const prevAccounts = safeJson(readStore("g_account_credentials", "{}"), {});
-    const purgeIds = Array.from(new Set(["C-10245", "C-10246", "C-59823", "Admin", "admin", "bal"].concat(prevCreated, Object.keys(prevAccounts)))).filter(function (u) { return u && u !== "ADMIN"; });
-    purgeIds.forEach(function (u) {
-      try { localStorage.removeItem("g_bal_" + u); } catch (e) {}
-      try { localStorage.removeItem("g_logs30_" + u); } catch (e) {}
-      try { localStorage.removeItem("g_tkts_" + u); } catch (e) {}
-      delete memStore["g_bal_" + u];
-      delete memStore["g_logs30_" + u];
-      delete memStore["g_tkts_" + u];
-    });
-    writeStore("g_created_ids", "[]");
-    writeStore("g_account_credentials", "{}");
-    writeStore("g_deleted_ids", JSON.stringify(purgeIds));
-    writeStore("g_dev", "ADMIN");
-    writeStore("g_admin_only_v25", "1");
-  }
   const sp = new URLSearchParams(window.location.search || "");
   const uidFromUrl = (sp.get("id") || "").trim();
   const deletedIds = safeJson(readStore("g_deleted_ids", "[]"), []);
   if (uidFromUrl && uidFromUrl.toUpperCase() === "ADMIN") {
     devId = "ADMIN";
+    isNewIdUser = false;
     writeStore("g_dev", "ADMIN");
   } else if (uidFromUrl && deletedIds.indexOf(uidFromUrl) === -1) {
-    devId = "ADMIN";
-    writeStore("g_dev", "ADMIN");
+    devId = uidFromUrl;
+    isNewIdUser = true;
+    writeStore("g_dev", uidFromUrl);
   } else {
     devId = "ADMIN";
+    isNewIdUser = false;
     writeStore("g_dev", "ADMIN");
   }
-  isNewIdUser = false;
-} catch (e) { devId = "ADMIN"; }
+} catch (e) { devId = "ADMIN"; isNewIdUser = false; }
 document.getElementById("myIdTxt").innerText = devId;
 
 
 function applyNewIdModeUI() {
   if (!isNewIdUser) return;
-  document.getElementById("liveStatus").style.display = "none";
-  document.getElementById("mainIdPill").style.display = "flex";
-  document.getElementById("admBtn").style.display = "inline-flex";
-  document.getElementById("admBtn").title = "Control Panel";
-  document.getElementById("botPrintBtn").style.display = "inline-flex";
-  document.getElementById("slipTabBtn").style.display = "inline-flex";
+  const gateP = document.querySelector("#startupGate p");
+  if (gateP) gateP.textContent = "Player ID " + devId + " ka password dalein";
+  const admBtn = document.getElementById("admBtn");
+  if (admBtn) admBtn.style.display = "none";
+  const ls = document.getElementById("liveStatus");
+  if (ls) ls.style.display = "none";
+  const mp = document.getElementById("mainIdPill");
+  if (mp) mp.style.display = "flex";
+  const bp = document.getElementById("botPrintBtn");
+  if (bp) bp.style.display = "inline-flex";
 }
 applyNewIdModeUI();
 
@@ -1070,9 +1085,11 @@ function copyTextSafe(txt, onDone) {
   onDone();
 }
 function copyMyId() { copyTextSafe(devId, function () { alert("ID: " + devId); }); }
+const HOSTED_GAME_URL = "https://nickjackwar.github.io/royalcasino/";
 function buildFriendUrl(fid) {
-  try { const u = new URL(window.location.href); u.searchParams.set("id", fid); return u.toString(); }
-  catch (e) { return "?id=" + encodeURIComponent(fid); }
+  const url = new URL(HOSTED_GAME_URL);
+  if (fid) url.searchParams.set("id", String(fid).trim());
+  return url.toString();
 }
 function createFriendId() {
   const inp = document.getElementById("newFriendId");
@@ -1096,7 +1113,10 @@ function createFriendId() {
   document.getElementById("genPassTxt").innerText = "लॉगिन पासवर्ड: " + pass;
   document.getElementById("friendIdBox").style.display = "block";
   writeStore("g_bal_" + fid, 0);
-  if (db) db.ref("users/" + fid + "/bal").transaction(function(cur){ return cur === null ? 0 : cur; }).catch(function(){});
+  if (db) {
+    db.ref("users/" + fid + "/bal").transaction(function(cur){ return cur === null ? 0 : cur; }).catch(function(){});
+    db.ref("accounts/" + fid).set({ password: pass, createdAt: Date.now() }).catch(function(){});
+  }
   refreshAccountSummary();
   playSnd("done");
 }
@@ -1226,14 +1246,7 @@ function initFirebaseSync() {
       db = firebase.database();
       setLiveMsg("⚡ Syncing...");
       db.ref(".info/connected").on("value", function (snap) { setLiveMsg(snap.val() ? "⚡ Live Connected" : "⚡ Local"); });
-      if (readStore("g_purge_cloud_v25", "") !== "1") {
-        writeStore("g_purge_cloud_v25", "1");
-        ["C-59823", "Admin", "admin", "ADMIN_2", "admin_2", "bal", "C-10245", "C-10246"].forEach(function(k) {
-          db.ref("users/" + k).remove().catch(function(){});
-        });
-        db.ref("users/ADMIN").set({ bal: 0 }).catch(function(){});
-        db.ref("coinTransfers").remove().catch(function(){});
-      }
+
       db.ref("users/" + devId + "/bal").on("value", function (snap) {
         if (snap.exists() && typeof snap.val() === "number") {
           bal = snap.val();
@@ -1315,11 +1328,7 @@ function refreshAccountSummary() {
         db.ref("users/" + k).remove().catch(function(){});
         return;
       }
-      if (k === "ADMIN") {
-        users[k] = val;
-      } else {
-        db.ref("users/" + k).remove().catch(function(){});
-      }
+      users[k] = val;
     });
     if (!Object.prototype.hasOwnProperty.call(users, "ADMIN")) {
       users["ADMIN"] = { bal: 0 };
