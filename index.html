@@ -699,10 +699,10 @@ body::after{
 <div id="startupGate" style="display:flex;visibility:visible;pointer-events:auto">
   <div class="gate-card">
     <h2>SPIN 2 WIN</h2>
-    <p id="gateSubtitle">Password dalein</p>
-    <input type="text" id="startupUserId" placeholder="User ID" onkeydown="if(event.key==='Enter')checkStartupPassword()" style="display:none;width:100%;padding:12px;margin-bottom:10px;border:1px solid #ffc85788;border-radius:14px;background:#080f20;color:#fff;text-align:center;font-size:15px;font-weight:700;outline:none">
-    <input type="password" maxlength="12" id="startupPassword" placeholder="Password" onkeydown="if(event.key==='Enter')checkStartupPassword()">
-    <button type="button" onclick="checkStartupPassword()">Unlock</button>
+    <p>Apni User ID aur password se login karein</p>
+    <input type="text" id="loginUid" placeholder="User ID" autocomplete="username" onkeydown="if(event.key==='Enter')checkStartupPassword()">
+    <input type="password" id="startupPassword" placeholder="Password" autocomplete="current-password" onkeydown="if(event.key==='Enter')checkStartupPassword()">
+    <button type="button" id="loginBtn" onclick="checkStartupPassword()">Login</button>
     <div id="startupError"></div>
   </div>
 </div>
@@ -790,7 +790,7 @@ body::after{
   <!-- BOTTOM BAR -->
   <div class="bot-bar">
     <div class="act-group" style="display:grid;grid-template-columns:repeat(2,minmax(120px,1fr));gap:8px;width:100%;max-width:440px;margin-left:auto">
-      <button class="b-pill btn-clear" id="cBtn" onclick="cancelBets()">❌ CANCEL</button>
+      <button class="b-pill btn-clear" id="cBtn" onclick="cancelBets()">❌ CANCLE</button>
       <button class="b-pill btn-rep" id="qRep" onclick="repeatBets()">🔄 REPEAT</button>
       <button class="b-pill btn-place" id="dBtn" onclick="doneBets(true)">✅ DONE</button>
       <button class="b-pill btn-print" id="botPrintBtn" onclick="printSlip()">🖨️ PRINT</button>
@@ -941,24 +941,6 @@ function getCurrentAdminPin() {
   } catch (e) {}
   return (typeof adminPin === "string" && /^\d{4}$/.test(adminPin)) ? adminPin : "1676";
 }
-function syncGateModeUI() {
-  const idField = document.getElementById("startupUserId");
-  const desc = document.getElementById("gateSubtitle") || document.querySelector("#startupGate p");
-  let urlId = "";
-  try {
-    urlId = (new URLSearchParams(window.location.search || "").get("id") || "").trim();
-  } catch (e) {}
-  const isNewIdFlow = Boolean(urlId && urlId.toUpperCase() !== "ADMIN");
-  if (idField) {
-    idField.style.display = "none";
-    idField.value = isNewIdFlow ? urlId : "ADMIN";
-  }
-  if (desc) {
-    desc.textContent = isNewIdFlow
-      ? ("Player ID " + urlId + " ka password dalein")
-      : "Password dalein";
-  }
-}
 function setGateLocked(locked) {
   const gate = document.getElementById("startupGate");
   const wrap = document.querySelector(".app-wrap");
@@ -966,7 +948,6 @@ function setGateLocked(locked) {
     if (locked) window.sessionStorage.removeItem("g_pass_unlocked");
     else window.sessionStorage.setItem("g_pass_unlocked", "1");
   } catch (e) {}
-  if (locked) syncGateModeUI();
   if (gate) {
     gate.style.display = locked ? "flex" : "none";
     gate.style.visibility = locked ? "visible" : "hidden";
@@ -975,166 +956,40 @@ function setGateLocked(locked) {
   if (wrap) wrap.style.display = locked ? "none" : "flex";
 }
 
-
-function getMergedAccounts() {
-  const localAcc = safeJson(readStore("g_account_credentials", "{}"), {});
-  const cloudAcc = safeJson(readStore("g_cloud_accounts", "{}"), {});
-  return Object.assign({}, cloudAcc, localAcc);
-}
-function saveCloudAccountsCache(accObj) {
-  if (!accObj || typeof accObj !== "object") return;
-  writeStore("g_cloud_accounts", JSON.stringify(accObj));
-  const merged = Object.assign({}, safeJson(readStore("g_account_credentials", "{}"), {}), accObj);
-  writeStore("g_account_credentials", JSON.stringify(merged));
-  const createdIds = safeJson(readStore("g_created_ids", "[]"), []);
-  Object.keys(accObj).forEach(function(uid) {
-    if (uid && uid.toUpperCase() !== "ADMIN" && createdIds.indexOf(uid) === -1) {
-      createdIds.push(uid);
-    }
-  });
-  writeStore("g_created_ids", JSON.stringify(createdIds));
-}
-function fetchAccountsOnce(cb) {
-  const cached = getMergedAccounts();
-  if (db && db.ref) {
-    db.ref("accounts").once("value").then(function(snap) {
-      const val = snap.val();
-      if (val && typeof val === "object") {
-        saveCloudAccountsCache(val);
-        cb(null, getMergedAccounts());
-      } else {
-        cb(null, cached);
-      }
-    }).catch(function(err) {
-      cb(err || new Error("Firebase read failed"), cached);
-    });
-  } else {
-    cb(null, cached);
-  }
-}
-function ensureFirebaseReadyForAuth(cb) {
-  if (db && db.ref) { cb(); return; }
-  if (!firebaseConfig || !firebaseConfig.apiKey) { cb(); return; }
-  let done = false;
-  const finish = function() { if (!done) { done = true; cb(); } };
-  const timer = setTimeout(finish, 1800);
-  const startDb = function() {
-    try {
-      if (window.firebase) {
-        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-        db = firebase.database();
-      }
-    } catch (e) {}
-    clearTimeout(timer);
-    finish();
-  };
-  if (window.firebase && window.firebase.database) {
-    startDb();
-  } else {
-    loadScriptOnce("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js", function () {
-      loadScriptOnce("https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js", startDb);
-    });
-  }
-}
-
-function checkStartupPassword() {
-  const idField = document.getElementById("startupUserId");
+async function checkStartupPassword() {
   const field = document.getElementById("startupPassword");
+  const uidField = document.getElementById("loginUid");
   const err = document.getElementById("startupError");
-  const rawUid = idField ? idField.value.trim() : "";
   const pass = field ? field.value.trim() : "";
-  let urlUid = "";
-  try { urlUid = (new URLSearchParams(window.location.search || "").get("id") || "").trim(); } catch (e) {}
-  const uid = (urlUid && urlUid.toUpperCase() !== "ADMIN") ? urlUid : (rawUid || "ADMIN");
-  const isAdminLogin = uid.toUpperCase() === "ADMIN";
-
-  if (!pass) {
-    if (err) err.textContent = "Password / PIN dalein.";
-    if (field) field.focus();
-    return;
-  }
-  if (err) err.textContent = "Checking...";
-
-  ensureFirebaseReadyForAuth(function() {
-    const pin = getCurrentAdminPin();
-    const applyLogin = function(finalUid, isAdmin, accounts) {
-      const deletedIds = safeJson(readStore("g_deleted_ids", "[]"), []);
-      if (!isAdmin && deletedIds.indexOf(finalUid) !== -1) {
-        if (err) err.textContent = "Yeh ID delete ho chuki hai.";
-        return;
-      }
-      devId = isAdmin ? "ADMIN" : finalUid;
-      isNewIdUser = !isAdmin;
-      writeStore("g_dev", devId);
-      const myIdEl = document.getElementById("myIdTxt");
-      if (myIdEl) myIdEl.innerText = devId;
-
-      if (db && db.ref) {
-        db.ref("users/" + devId + "/bal").once("value").then(function(snap) {
-          if (snap.exists() && typeof snap.val() === "number") {
-            bal = snap.val();
-            writeStore("g_bal_" + devId, bal);
-          } else {
-            bal = Number(readStore("g_bal_" + devId, "0")) || 0;
-          }
-          showBal(false);
-        }).catch(function(){});
-      }
-
-      bal = Number(readStore("g_bal_" + devId, "0")) || 0;
-      tickets = safeJson(readStore("g_tkts_" + devId, "[]"), []);
-      logs30 = safeJson(readStore("g_logs30_" + devId, "[]"), []);
-      if (isNewIdUser) applyNewIdModeUI();
-      showBal(false);
-      setGateLocked(false);
-      document.body.style.overflowX = "hidden";
-      if (err) err.textContent = "";
-      if (typeof initFirebaseSync === "function") initFirebaseSync();
-    };
-
-    if (isAdminLogin) {
-      if (pass === pin) {
-        applyLogin("ADMIN", true, {});
-        return;
-      }
-      fetchAccountsOnce(function(fetchErr, accounts) {
-        const admAcc = accounts && accounts["ADMIN"];
-        if (admAcc && admAcc.password && pass === String(admAcc.password)) {
-          applyLogin("ADMIN", true, accounts);
-        } else {
-          if (field) { field.value = ""; field.focus(); }
-          if (err) err.textContent = "Galat Admin PIN. Dobara try karein.";
-        }
-      });
-      return;
+  const uid = uidField ? uidField.value.trim() : "";
+  if (!uid || !pass) { if (err) err.textContent = "User ID aur password dono bharein."; return; }
+  const btn = document.getElementById("loginBtn");
+  if (btn) { btn.disabled = true; btn.textContent = "Checking..."; }
+  try {
+    if (uid.toUpperCase() === "ADMIN") {
+      if (pass !== getCurrentAdminPin()) throw new Error("गलत Admin ID या password.");
+      devId = "ADMIN"; isNewIdUser = false;
+    } else {
+      if (!db) throw new Error("Database connect हो रहा है। कुछ सेकंड बाद फिर Login करें.");
+      const snap = await db.ref("accounts/" + uid).once("value");
+      const account = snap.val();
+      if (!account || account.active === false || String(account.password || "") !== pass) throw new Error("गलत User ID या password.");
+      devId = uid; isNewIdUser = true;
     }
-
-    fetchAccountsOnce(function(fetchErr, accounts) {
-      const deletedIds = safeJson(readStore("g_deleted_ids", "[]"), []);
-      if (deletedIds.indexOf(uid) !== -1) {
-        if (err) err.textContent = "Yeh ID delete ho chuki hai.";
-        return;
-      }
-      const acc = accounts && accounts[uid];
-      if (!acc || !acc.password) {
-        if (field) field.focus();
-        if (err) err.textContent = fetchErr
-          ? "Cloud sync nahi ho paaya (Firebase rules check karein) aur ID is browser mein nahi mili."
-          : "ID (" + uid + ") nahi mili. Admin se check/create karein.";
-        return;
-      }
-      if (pass !== String(acc.password)) {
-        if (field) { field.value = ""; field.focus(); }
-        if (err) err.textContent = "Galat password. Dobara try karein.";
-        return;
-      }
-      applyLogin(uid, false, accounts);
-    });
-  });
+    try { window.sessionStorage.setItem("g_logged_uid", devId); } catch (e) {}
+    if (err) err.textContent = "";
+    window.location.reload();
+  } catch (e) {
+    if (err) err.textContent = e.message || "Login नहीं हुआ।";
+    if (field) { field.value = ""; field.focus(); }
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = "Login"; }
+  }
 }
 
 function logoutUser() {
   try { if (typeof playSnd === "function") playSnd("cancel"); } catch (e) {}
+  try { window.sessionStorage.removeItem("g_logged_uid"); window.sessionStorage.removeItem("g_pass_unlocked"); } catch (e) {}
   try {
     const u = new URL(window.location.href);
     if (u.searchParams.has("id")) {
@@ -1143,11 +998,8 @@ function logoutUser() {
     }
   } catch (e) {}
   setGateLocked(true);
-  const idField = document.getElementById("startupUserId");
   const passField = document.getElementById("startupPassword");
   const errField = document.getElementById("startupError");
-  if (idField) { idField.value = isNewIdUser ? (devId || "") : "ADMIN"; }
-  syncGateModeUI();
   if (passField) { passField.value = ""; passField.focus(); }
   if (errField) errField.textContent = "";
 }
@@ -1178,35 +1030,19 @@ function safeJson(raw, fb) { try { return JSON.parse(raw); } catch (e) { return 
 let devId = "ADMIN";
 let isNewIdUser = false;
 try {
-  const sp = new URLSearchParams(window.location.search || "");
-  const uidFromUrl = (sp.get("id") || "").trim();
-  const savedDev = (readStore("g_dev", "") || "").trim();
-  const deletedIds = safeJson(readStore("g_deleted_ids", "[]"), []);
-  if (uidFromUrl && deletedIds.indexOf(uidFromUrl) === -1) {
-    devId = uidFromUrl.toUpperCase() === "ADMIN" ? "ADMIN" : uidFromUrl;
-  } else if (savedDev && deletedIds.indexOf(savedDev) === -1) {
-    devId = savedDev;
-  } else {
-    devId = "ADMIN";
-  }
-  writeStore("g_dev", devId);
-  isNewIdUser = devId.toUpperCase() !== "ADMIN";
-} catch (e) { devId = "ADMIN"; isNewIdUser = false; }
+  const savedUid = (window.sessionStorage.getItem("g_logged_uid") || "").trim();
+  if (savedUid) { devId = savedUid; isNewIdUser = savedUid !== "ADMIN"; }
+} catch (e) {}
 document.getElementById("myIdTxt").innerText = devId;
 
 
 function applyNewIdModeUI() {
   if (!isNewIdUser) return;
-  const liveEl = document.getElementById("liveStatus");
-  const pillEl = document.getElementById("mainIdPill");
-  const admEl = document.getElementById("admBtn");
-  const printEl = document.getElementById("botPrintBtn");
-  const slipEl = document.getElementById("slipTabBtn");
-  if (liveEl) liveEl.style.display = "none";
-  if (pillEl) pillEl.style.display = "flex";
-  if (admEl) { admEl.style.display = "inline-flex"; admEl.title = "Control Panel"; }
-  if (printEl) printEl.style.display = "inline-flex";
-  if (slipEl) slipEl.style.display = "inline-flex";
+  document.getElementById("liveStatus").style.display = "none";
+  document.getElementById("mainIdPill").style.display = "flex";
+  document.getElementById("admBtn").style.display = "none";
+  document.getElementById("botPrintBtn").style.display = "inline-flex";
+  document.getElementById("slipTabBtn").style.display = "inline-flex";
 }
 applyNewIdModeUI();
 
@@ -1227,34 +1063,35 @@ function buildFriendUrl(fid) {
   if (fid) url.searchParams.set("id", String(fid).trim());
   return url.toString();
 }
-function createFriendId() {
+async function createFriendId() {
   const inp = document.getElementById("newFriendId");
-  const clean = inp.value.trim().replace(/[^a-zA-Z0-9_-]/g, "");
+  const clean = (inp.value || "").trim().replace(/[^a-zA-Z0-9_-]/g, "");
   const fid = clean || ("C-" + Math.floor(10000 + Math.random() * 89999));
-  const createdIds = safeJson(readStore("g_created_ids", "[]"), []);
-  if (createdIds.indexOf(fid) !== -1 || fid.toUpperCase() === "ADMIN") {
-    alert("यह ID पहले से मौजूद है। दूसरी ID डालें।"); return;
-  }
-  const deletedIds = safeJson(readStore("g_deleted_ids", "[]"), []).filter(function(x){ return x !== fid; });
-  writeStore("g_deleted_ids", JSON.stringify(deletedIds));
-  const pass = String(Math.floor(100000 + Math.random() * 900000));
+  if (fid.toUpperCase() === "ADMIN") { alert("यह ID इस्तेमाल नहीं हो सकती।"); return; }
+  if (!db) { alert("Firebase connect नहीं हुआ है। Internet/check करके फिर कोशिश करें।"); return; }
   const accounts = safeJson(readStore("g_account_credentials", "{}"), {});
-  accounts[fid] = {password:pass, createdAt:Date.now()};
-  writeStore("g_account_credentials", JSON.stringify(accounts));
-  if (db) db.ref("accounts/" + fid).set({password:pass, createdAt:Date.now()}).catch(function(){});
-  createdIds.push(fid);
-  writeStore("g_created_ids", JSON.stringify(createdIds));
-  inp.value = fid;
-  document.getElementById("targetUid").value = fid;
-  lastGenId = fid; lastGenLink = buildFriendUrl(fid);
-  document.getElementById("genIdBadge").innerText = fid;
-  document.getElementById("genLinkTxt").innerText = lastGenLink;
-  document.getElementById("genPassTxt").innerText = "लॉगिन पासवर्ड: " + pass;
-  document.getElementById("friendIdBox").style.display = "block";
-  writeStore("g_bal_" + fid, 0);
-  if (db) db.ref("users/" + fid + "/bal").transaction(function(cur){ return cur === null ? 0 : cur; }).catch(function(){});
-  refreshAccountSummary();
-  playSnd("done");
+  try {
+    const snap = await db.ref("accounts/" + fid).once("value");
+    if (snap.exists() || accounts[fid]) { alert("यह ID पहले से मौजूद है। दूसरी ID डालें।"); return; }
+    const pass = String(Math.floor(100000 + Math.random() * 900000));
+    const record = { password: pass, createdAt: Date.now(), active: true };
+    await db.ref("accounts/" + fid).set(record);
+    await db.ref("users/" + fid + "/bal").set(0);
+    accounts[fid] = record;
+    writeStore("g_account_credentials", JSON.stringify(accounts));
+    const createdIds = safeJson(readStore("g_created_ids", "[]"), []);
+    if (createdIds.indexOf(fid) === -1) createdIds.push(fid);
+    writeStore("g_created_ids", JSON.stringify(createdIds));
+    inp.value = fid;
+    document.getElementById("targetUid").value = fid;
+    lastGenId = fid; lastGenLink = buildFriendUrl(fid);
+    document.getElementById("genIdBadge").innerText = fid;
+    document.getElementById("genLinkTxt").innerText = lastGenLink;
+    document.getElementById("genPassTxt").innerText = "लॉगिन पासवर्ड: " + pass;
+    document.getElementById("friendIdBox").style.display = "block";
+    writeStore("g_bal_" + fid, 0);
+    refreshAccountSummary(); playSnd("done");
+  } catch (e) { alert("ID save नहीं हुई। Firebase Database Rules/connection check करें।"); }
 }
 
 function copyGeneratedId() { if (lastGenId) copyTextSafe(lastGenId, function () { alert("ID कॉपी: " + lastGenId); }); }
@@ -1382,30 +1219,6 @@ function initFirebaseSync() {
       db = firebase.database();
       setLiveMsg("⚡ Syncing...");
       db.ref(".info/connected").on("value", function (snap) { setLiveMsg(snap.val() ? "⚡ Live Connected" : "⚡ Local"); });
-      db.ref("accounts").on("value", function (snap) {
-        const val = snap.val();
-        if (!val || typeof val !== "object") return;
-        const accounts = safeJson(readStore("g_account_credentials", "{}"), {});
-        const createdIds = safeJson(readStore("g_created_ids", "[]"), []);
-        Object.keys(val).forEach(function (uid) {
-          const rec = val[uid];
-          if (rec && rec.password) {
-            accounts[uid] = Object.assign({}, accounts[uid] || {}, rec);
-            if (uid.toUpperCase() !== "ADMIN" && createdIds.indexOf(uid) === -1) createdIds.push(uid);
-          }
-        });
-        saveCloudAccountsCache(val);
-        writeStore("g_account_credentials", JSON.stringify(accounts));
-        writeStore("g_created_ids", JSON.stringify(createdIds));
-      });
-      if (readStore("g_purge_cloud_v25", "") !== "1") {
-        writeStore("g_purge_cloud_v25", "1");
-        ["C-59823", "Admin", "admin", "ADMIN_2", "admin_2", "bal", "C-10245", "C-10246"].forEach(function(k) {
-          db.ref("users/" + k).remove().catch(function(){});
-        });
-        db.ref("users/ADMIN").set({ bal: 0 }).catch(function(){});
-        db.ref("coinTransfers").remove().catch(function(){});
-      }
       db.ref("users/" + devId + "/bal").on("value", function (snap) {
         if (snap.exists() && typeof snap.val() === "number") {
           bal = snap.val();
@@ -1477,37 +1290,32 @@ function refreshAccountSummary() {
       return '<div class="log-item"><span><b>' + uid + '</b> • Pass: <b>' + (acc.password || "-") + '</b><br><span style="color:#94a3b8;font-size:10px">' + dt + '</span></span><span style="display:flex;align-items:center;gap:6px"><b>' + uBal.toLocaleString("en-IN") + '</b><button type="button" class="mini-btn" style="background:#d97706;flex:0" onclick="prefillResetPassword(\'' + uid + '\')">Reset</button>' + delBtn + '</span></div>';
     }).join("") : '<div style="color:#94a3b8">Abhi koi new ID record nahi hai.</div>';
   }
-  if (db) db.ref("users").once("value").then(function(snap) {
-    const rawUsers = snap.val() || {};
-    const junkKeys = ["C-59823", "Admin", "admin", "ADMIN_2", "admin_2", "bal", "C-10245", "C-10246"];
-    const users = {};
-    Object.keys(rawUsers).forEach(function(k) {
-      const val = rawUsers[k];
-      if (junkKeys.indexOf(k) !== -1 || typeof val !== "object" || val === null) {
-        db.ref("users/" + k).remove().catch(function(){});
-        return;
-      }
-      if (k === "ADMIN") {
-        users[k] = val;
-      } else {
-        db.ref("users/" + k).remove().catch(function(){});
-      }
-    });
-    if (!Object.prototype.hasOwnProperty.call(users, "ADMIN")) {
-      users["ADMIN"] = { bal: 0 };
-    }
-    const cloudIds = Object.keys(users);
-    const cloudTotal = cloudIds.reduce(function(sum, uid) {
-      return sum + (Number(users[uid] && users[uid].bal) || 0);
-    }, 0);
-    if (el) el.innerHTML = "<b>डेटाबेस में कुल ID:</b> " + cloudIds.length +
+  if (db) Promise.all([db.ref("users").once("value"), db.ref("accounts").once("value")]).then(function(snaps) {
+    const rawUsers = snaps[0].val() || {};
+    const cloudAccounts = snaps[1].val() || {};
+    const cloudIds = Object.keys(cloudAccounts).filter(function(uid) { return uid !== "ADMIN" && cloudAccounts[uid] && cloudAccounts[uid].active !== false; });
+    const localAccounts = safeJson(readStore("g_account_credentials", "{}"), {});
+    const localIds = safeJson(readStore("g_created_ids", "[]"), []);
+    cloudIds.forEach(function(uid) { localAccounts[uid] = cloudAccounts[uid]; if (localIds.indexOf(uid) === -1) localIds.push(uid); });
+    writeStore("g_account_credentials", JSON.stringify(localAccounts));
+    writeStore("g_created_ids", JSON.stringify(localIds));
+    const recEl2 = document.getElementById("newIdRecordsList");
+    if (recEl2) recEl2.innerHTML = cloudIds.length ? cloudIds.sort().map(function(uid) {
+      const a = cloudAccounts[uid] || {};
+      const amount = Number(rawUsers[uid] && rawUsers[uid].bal) || 0;
+      return '<div class="log-item"><span><b>' + uid + '</b> • Pass: <b>' + (a.password || "-") + '</b><br><span style="color:#94a3b8;font-size:10px">' + (a.createdAt ? new Date(a.createdAt).toLocaleString("en-IN") : "-") + '</span></span><span style="display:flex;align-items:center;gap:6px"><b>' + amount.toLocaleString("en-IN") + '</b><button type="button" class="mini-btn" style="background:#d97706;flex:0" onclick="prefillResetPassword(\'' + uid + '\')">Reset</button><button type="button" class="mini-btn" style="background:#e11d48;flex:0" onclick="deleteNewIdRecord(\'' + uid + '\')">Delete</button></span></div>';
+    }).join("") : '<div style="color:#94a3b8">Abhi koi new ID record nahi hai.</div>';
+    let cloudTotal = 0;
+    cloudIds.forEach(function(uid) { cloudTotal += Number(rawUsers[uid] && rawUsers[uid].bal) || 0; });
+    if (el) el.innerHTML = "<b>Database में कुल ID:</b> " + cloudIds.length +
       "<br><b>सभी ID का कुल बैलेंस:</b> " + cloudTotal.toLocaleString("en-IN") +
       "<hr style='border-color:#ffffff22'>" + cloudIds.sort().map(function(uid) {
-        return uid + ": " + (Number(users[uid] && users[uid].bal) || 0).toLocaleString("en-IN");
+        return uid + ": " + (Number(rawUsers[uid] && rawUsers[uid].bal) || 0).toLocaleString("en-IN");
       }).join("<br>");
   }).catch(function(){});
 }
 function openAdmin() {
+  if (devId !== "ADMIN") { alert("Admin Panel केवल Admin login से खुलेगा।"); return; }
   document.getElementById("pinInp").value = "";
   document.getElementById("newFriendId").value = "";
   document.getElementById("friendIdBox").style.display = "none";
@@ -1519,6 +1327,7 @@ function openAdmin() {
 }
 function closeAdmin() { document.getElementById("adminModal").style.display = "none"; }
 function verifyPin() {
+  if (devId !== "ADMIN") { alert("Admin access denied."); return; }
   if (document.getElementById("pinInp").value === adminPin) {
     playSnd("done"); document.getElementById("pinStep").style.display = "none"; document.getElementById("admBody").style.display = "block"; refreshAccountSummary();
   } else { playSnd("cancel"); alert("❌ Galat PIN!"); }
@@ -1660,8 +1469,10 @@ function resetNewIdPassword() {
     adminPin = nextPass;
     writeStore("g_pin", adminPin);
   }
-  if (db) {
-    db.ref("accounts/" + uid + "/password").set(nextPass).catch(function () {});
+  if (db && uid.toUpperCase() !== "ADMIN") {
+    db.ref("accounts/" + uid).update({ password: nextPass, active: true, resetAt: Date.now() }).catch(function () {
+      if (stEl) stEl.innerText = "❌ Firebase में password save नहीं हुआ।";
+    });
   }
   if (passInp) passInp.value = "";
   if (stEl) stEl.innerText = "✅ [" + uid + "] नया पासवर्ड: " + nextPass;
@@ -1706,6 +1517,7 @@ function purgeJunkAndZeroAdmin() {
   if (db) {
     db.ref("users/ADMIN").set({ bal: 0 }).catch(function(){});
         db.ref("coinTransfers").remove().catch(function(){});
+    db.ref("coinTransfers").remove().catch(function(){});
   }
   showBal(false);
   refreshAccountSummary();
@@ -2291,10 +2103,14 @@ function tickTimer() {
   }
 }
 
-syncGateModeUI();
 try {
-  if (window.sessionStorage.getItem("g_pass_unlocked") !== "1") setGateLocked(true);
-  else setGateLocked(false);
+  if (window.sessionStorage.getItem("g_logged_uid")) setGateLocked(false);
+  else {
+    setGateLocked(true);
+    const inviteId = new URLSearchParams(window.location.search || "").get("id");
+    const loginIdEl = document.getElementById("loginUid");
+    if (inviteId && loginIdEl) loginIdEl.value = inviteId;
+  }
 } catch (e) { setGateLocked(true); }
 showBal(false); drawWheel(); drawGrid(); showHist(); tickTimer();
 setInterval(tickTimer, 300);
@@ -2440,9 +2256,7 @@ setTimeout(initFirebaseSync, 100);
   }
   frame();
 })();
-window.SPIN2WIN_DB = "https://don357-aec1c-default-rtdb.asia-southeast1.firebasedatabase.app";
-window.cloudSave = (path, data) => fetch(`${window.SPIN2WIN_DB}/${path}.json`, { method: "PUT", body: JSON.stringify(data) });
-window.cloudLoad = (path) => fetch(`${window.SPIN2WIN_DB}/${path}.json`).then(r => r.json());
+
 </script>
 </body>
 </html>
