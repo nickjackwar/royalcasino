@@ -1091,9 +1091,11 @@ async function createFriendId() {
     document.getElementById("friendIdBox").style.display = "block";
     writeStore("g_bal_" + fid, 0);
     refreshAccountSummary(); playSnd("done");
-  } catch (e) { alert("ID save नहीं हुई। Firebase Database Rules/connection check करें।"); }
+  }  catch (e) {
+  console.error("CREATE_ID_ERR:", e);
+  alert("ID save नहीं हुई: " + (e && e.message ? e.message : e));
 }
-
+}
 function copyGeneratedId() { if (lastGenId) copyTextSafe(lastGenId, function () { alert("ID कॉपी: " + lastGenId); }); }
 function copyGeneratedLink() { if (lastGenLink) copyTextSafe(lastGenLink, function () { alert("लिंक कॉपी:\n" + lastGenLink); }); }
 function shareGeneratedWA() {
