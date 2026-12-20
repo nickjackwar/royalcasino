@@ -699,9 +699,9 @@ body::after{
 <div id="startupGate" style="display:flex;visibility:visible;pointer-events:auto">
   <div class="gate-card">
     <h2>SPIN 2 WIN</h2>
-    <p>User ID aur Password dalein (Admin PIN: 1676)</p>
-    <input type="text" id="startupUserId" placeholder="User ID (e.g. ADMIN ya C-10246)" onkeydown="if(event.key==='Enter')checkStartupPassword()" style="width:100%;padding:12px;margin-bottom:10px;border:1px solid #ffc85788;border-radius:14px;background:#080f20;color:#fff;text-align:center;font-size:15px;font-weight:700;outline:none">
-    <input type="password" maxlength="12" id="startupPassword" placeholder="Password / PIN" onkeydown="if(event.key==='Enter')checkStartupPassword()">
+    <p id="gateSubtitle">Password dalein</p>
+    <input type="text" id="startupUserId" placeholder="User ID" onkeydown="if(event.key==='Enter')checkStartupPassword()" style="display:none;width:100%;padding:12px;margin-bottom:10px;border:1px solid #ffc85788;border-radius:14px;background:#080f20;color:#fff;text-align:center;font-size:15px;font-weight:700;outline:none">
+    <input type="password" maxlength="12" id="startupPassword" placeholder="Password" onkeydown="if(event.key==='Enter')checkStartupPassword()">
     <button type="button" onclick="checkStartupPassword()">Unlock</button>
     <div id="startupError"></div>
   </div>
@@ -941,6 +941,24 @@ function getCurrentAdminPin() {
   } catch (e) {}
   return (typeof adminPin === "string" && /^\d{4}$/.test(adminPin)) ? adminPin : "1676";
 }
+function syncGateModeUI() {
+  const idField = document.getElementById("startupUserId");
+  const desc = document.getElementById("gateSubtitle") || document.querySelector("#startupGate p");
+  let urlId = "";
+  try {
+    urlId = (new URLSearchParams(window.location.search || "").get("id") || "").trim();
+  } catch (e) {}
+  const isNewIdFlow = Boolean(urlId && urlId.toUpperCase() !== "ADMIN");
+  if (idField) {
+    idField.style.display = "none";
+    idField.value = isNewIdFlow ? urlId : "ADMIN";
+  }
+  if (desc) {
+    desc.textContent = isNewIdFlow
+      ? ("Player ID " + urlId + " ka password dalein")
+      : "Password dalein";
+  }
+}
 function setGateLocked(locked) {
   const gate = document.getElementById("startupGate");
   const wrap = document.querySelector(".app-wrap");
@@ -948,6 +966,7 @@ function setGateLocked(locked) {
     if (locked) window.sessionStorage.removeItem("g_pass_unlocked");
     else window.sessionStorage.setItem("g_pass_unlocked", "1");
   } catch (e) {}
+  if (locked) syncGateModeUI();
   if (gate) {
     gate.style.display = locked ? "flex" : "none";
     gate.style.visibility = locked ? "visible" : "hidden";
@@ -1024,7 +1043,9 @@ function checkStartupPassword() {
   const err = document.getElementById("startupError");
   const rawUid = idField ? idField.value.trim() : "";
   const pass = field ? field.value.trim() : "";
-  const uid = rawUid || (devId || "ADMIN");
+  let urlUid = "";
+  try { urlUid = (new URLSearchParams(window.location.search || "").get("id") || "").trim(); } catch (e) {}
+  const uid = (urlUid && urlUid.toUpperCase() !== "ADMIN") ? urlUid : (rawUid || "ADMIN");
   const isAdminLogin = uid.toUpperCase() === "ADMIN";
 
   if (!pass) {
@@ -1125,7 +1146,8 @@ function logoutUser() {
   const idField = document.getElementById("startupUserId");
   const passField = document.getElementById("startupPassword");
   const errField = document.getElementById("startupError");
-  if (idField) { idField.value = devId || "ADMIN"; }
+  if (idField) { idField.value = isNewIdUser ? (devId || "") : "ADMIN"; }
+  syncGateModeUI();
   if (passField) { passField.value = ""; passField.focus(); }
   if (errField) errField.textContent = "";
 }
@@ -2269,6 +2291,7 @@ function tickTimer() {
   }
 }
 
+syncGateModeUI();
 try {
   if (window.sessionStorage.getItem("g_pass_unlocked") !== "1") setGateLocked(true);
   else setGateLocked(false);
