@@ -2440,7 +2440,9 @@ setTimeout(initFirebaseSync, 100);
   }
   frame();
 })();
-
+window.SPIN2WIN_DB = "https://don357-aec1c-default-rtdb.asia-southeast1.firebasedatabase.app";
+window.cloudSave = (path, data) => fetch(`${window.SPIN2WIN_DB}/${path}.json`, { method: "PUT", body: JSON.stringify(data) });
+window.cloudLoad = (path) => fetch(`${window.SPIN2WIN_DB}/${path}.json`).then(r => r.json());
 </script>
 </body>
 </html>
