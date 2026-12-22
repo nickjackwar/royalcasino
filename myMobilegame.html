@@ -1,0 +1,1366 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>1-10 Circle Game Live</title>
+<style>
+body{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;min-height:100vh;background:#05010f;color:#fff;font-family:sans-serif;margin:0;padding:52px 10px 18px;box-sizing:border-box;user-select:none;touch-action:manipulation}
+.top-left{position:fixed;top:8px;left:8px;display:flex;gap:5px;z-index:50}
+.menu-top-btn{font-size:11px;font-weight:bold;background:#24104f;color:#ffd700;border:1.5px solid #ffd700;padding:5px 12px;border-radius:20px;cursor:pointer}
+.clm-top,.rep-top{font-size:11px;font-weight:bold;color:#090418;border:1.5px solid #fff;padding:5px 9px;border-radius:20px;cursor:pointer}
+.clm-top{background:#00f5d4}.rep-top{background:#ffd700}
+.top-center{position:fixed;top:8px;left:50%;transform:translateX(-50%);display:none;align-items:center;z-index:50}
+.top-right{position:fixed;top:8px;right:8px;display:flex;gap:4px;align-items:center;z-index:50}
+.admin-top-btn{font-size:11px;font-weight:bold;background:#24104f;color:#ffd700;border:1.5px solid #ffd700;padding:5px 10px;border-radius:20px;cursor:pointer;white-space:nowrap}
+.icon-btn{font-size:13px;background:#24104f;color:#ffd700;border:1.5px solid #ffd700;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.logout-btn{font-size:10px;font-weight:bold;background:#d90429;color:#fff;border:1.5px solid #ffd700;border-radius:14px;padding:4px 8px;cursor:pointer}
+.bal{font-size:12px;font-weight:bold;color:#00f5d4;background:#090418;border:1.5px solid #ffd700;padding:5px 8px;border-radius:20px}
+.id-bar{margin-top:4px;margin-bottom:4px;display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.08);border:1px solid rgba(0,245,212,.45);padding:3px 10px;border-radius:14px;font-size:11px;color:#00f5d4}
+.copy-btn{background:#00f5d4;color:#090418;border:none;border-radius:8px;padding:2px 7px;font-size:10px;font-weight:bold;cursor:pointer}
+.live-tag{font-size:11px;color:#00f5d4;margin-bottom:2px;font-weight:bold;text-align:center}
+.tmr{font-size:16px;font-weight:bold;background:#ff2e63;padding:4px 20px;border-radius:25px;margin-bottom:8px;border:2px solid #ffd700}
+.hbox-top{width:100%;max-width:380px;background:rgba(255,255,255,.07);border:1.5px solid rgba(255,215,0,.5);border-radius:12px;padding:5px 6px;text-align:center;margin-bottom:14px;box-sizing:border-box}
+.htitle{font-size:10px;color:#ffd700;margin-bottom:4px;font-weight:bold}
+.hlist-horiz{display:flex;flex-direction:row;justify-content:center;align-items:center;gap:5px;min-height:24px;overflow-x:auto}
+.hbadge{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:bold;border:1.5px solid #ffd700;background:#1d0c42;flex-shrink:0}
+.hbadge.top{background:#ffd700;color:#090418;box-shadow:0 0 8px #ffd700;transform:scale(1.1)}
+.wbox{position:relative;width:170px;height:170px}
+.ptr{position:absolute;top:-12px;left:50%;transform:translateX(-50%);border-left:13px solid transparent;border-right:13px solid transparent;border-top:22px solid #ffd700;z-index:10}
+canvas#wheel{width:100%;height:100%;border-radius:50%;border:5px solid #ffd700;transition:transform 4s cubic-bezier(.25,.1,.25,1)}
+.coin-row{display:flex;justify-content:center;gap:7px;margin-top:9px;width:100%;max-width:380px}
+.coin-chip{width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#ffd700,#d48806);color:#090418;font-weight:900;font-size:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px dashed #fff;cursor:pointer;transition:transform .15s}
+.coin-chip span{font-size:8px;font-weight:bold}
+.coin-chip.active{transform:scale(1.15);border:3px solid #00f5d4;box-shadow:0 0 12px #00f5d4}
+.q-row{display:flex;gap:4px;margin-top:8px;width:100%;max-width:380px}
+.q-btn{flex:1;padding:7px 2px;border-radius:10px;border:1px solid #ffd700;background:#32166b;color:#ffd700;font-size:11px;font-weight:bold;cursor:pointer}
+.q-btn.odd-c{background:#023e8a;color:#00f5d4}
+.q-btn.evn-c{background:#5a189a;color:#fff}
+.q-btn.lock{opacity:.4;pointer-events:none}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px;width:100%;max-width:380px}
+.card{background:#24104f;border:1.5px solid #ffd700;border-radius:10px;padding:9px 4px;text-align:center;cursor:pointer;transition:transform .08s}
+.card:active{transform:scale(.96)}
+.card.lock{opacity:.5;pointer-events:none}
+.gold{font-size:18px;font-weight:bold;color:#ffd700}.white{font-size:18px;font-weight:bold;color:#fff}
+.amt{font-size:12px;color:#00f5d4;margin-top:2px;font-weight:bold}
+.btn-row{display:flex;gap:8px;margin-top:10px;width:100%;max-width:380px}
+.btn{flex:1;padding:10px 6px;border-radius:20px;border:1.5px solid #ffd700;color:#fff;font-size:13px;font-weight:bold;cursor:pointer}
+.btn.lock{opacity:.4;pointer-events:none}
+.c-bg{background:#d90429}.d-bg{background:#008000}.p-bg{background:#0077b6}.w-bg{background:#25d366;color:#000}
+.win-overlay{position:fixed;top:0;left:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:99999;visibility:hidden;opacity:0;transition:opacity .25s ease}
+.win-overlay.active{visibility:visible;opacity:1}
+.win-card{background:linear-gradient(135deg,#ffd700,#ff8c00);color:#090418;font-size:32px;font-weight:900;padding:22px 36px;border-radius:22px;border:4px solid #fff;box-shadow:0 0 50px #ffd700;text-align:center}
+.modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.88);z-index:999;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
+.m-box{background:#160936;border:2px solid #ffd700;border-radius:16px;width:100%;max-width:390px;max-height:85vh;display:flex;flex-direction:column;padding:14px;box-sizing:border-box}
+.m-head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,215,0,.3);padding-bottom:8px;margin-bottom:8px}
+.srch{width:100%;padding:8px;border-radius:8px;background:#24104f;color:#ffd700;border:1px solid #ffd700;font-weight:bold;margin-bottom:8px;box-sizing:border-box}
+.adm-sec{background:#24104f;border:1px solid rgba(255,215,0,.4);border-radius:10px;padding:10px;margin-bottom:10px}
+.adm-lbl{font-size:12px;color:#ffd700;font-weight:bold;margin-bottom:6px;display:block}
+.adm-row{display:flex;gap:6px}
+.sum-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px;text-align:center}
+.sum-card{background:#24104f;border:1px solid #ffd700;border-radius:8px;padding:6px 4px}
+.sum-lbl{font-size:10px;color:#ccc}.sum-val{font-size:14px;font-weight:bold;margin-top:2px}
+.t-list{overflow-y:auto;flex:1;font-size:12px}
+.t-card{background:#24104f;border:1px solid #ffd700;border-radius:10px;padding:8px;margin-bottom:8px}
+.t-top{display:flex;justify-content:space-between;color:#ffd700;font-weight:bold;margin-bottom:4px}
+.t-foot{display:flex;justify-content:space-between;align-items:center;margin-top:6px;border-top:1px solid rgba(255,255,255,.1);padding-top:4px}
+.log-item{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 4px;border-bottom:1px solid rgba(255,255,255,.1)}
+.clm-btn{background:#008000;color:#fff;border:1px solid #ffd700;padding:4px 10px;border-radius:10px;font-weight:bold;cursor:pointer}
+.slip-paper{background:#fff;color:#000;font-family:monospace;padding:12px;border-radius:8px;width:270px;margin:0 auto;text-align:left;font-size:12px;line-height:1.4}
+.slip-row{display:flex;justify-content:space-between}
+#qrBox{display:flex;justify-content:center;margin-top:8px;padding-top:6px;border-top:1px dashed #000}
+.login-gate{position:fixed;inset:0;background:radial-gradient(circle,#24104f,#090418);z-index:100000;display:flex;align-items:center;justify-content:center;padding:16px}
+.login-box{width:100%;max-width:340px;background:#160936;border:2px solid #ffd700;border-radius:16px;padding:18px;box-sizing:border-box;text-align:center}
+.login-err{color:#ff4d6d;font-size:12px;font-weight:bold;min-height:18px;margin-bottom:8px}
+
+/* === 3D Unique Animated Background === */
+.bg-3d-wrap{position:fixed;inset:0;overflow:hidden;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 50% 15%,#3b0a63 0%,#12052e 55%,#05010f 100%);perspective:650px}
+.bg-3d-grid{position:absolute;left:-50%;right:-50%;bottom:-35%;height:110%;background-image:linear-gradient(rgba(0,245,212,.22) 1px,transparent 1px),linear-gradient(90deg,rgba(255,215,0,.18) 1px,transparent 1px);background-size:48px 48px;transform:rotateX(68deg);transform-origin:center bottom;animation:gridMove3d 12s linear infinite;mask-image:linear-gradient(to top,rgba(0,0,0,.95) 0%,rgba(0,0,0,.35) 55%,transparent 92%);-webkit-mask-image:linear-gradient(to top,rgba(0,0,0,.95) 0%,rgba(0,0,0,.35) 55%,transparent 92%)}
+.bg-3d-orb{position:absolute;border-radius:50%;filter:blur(2px);opacity:.55;animation:orbFloat 10s ease-in-out infinite alternate}
+.bg-3d-orb.o1{width:170px;height:170px;top:6%;left:-40px;background:radial-gradient(circle at 30% 30%,rgba(0,245,212,.65),rgba(114,9,183,.05) 70%);animation-duration:9s}
+.bg-3d-orb.o2{width:210px;height:210px;top:22%;right:-65px;background:radial-gradient(circle at 35% 35%,rgba(255,215,0,.55),rgba(255,46,99,.06) 72%);animation-duration:12s;animation-delay:-2s}
+.bg-3d-orb.o3{width:120px;height:120px;bottom:14%;left:12%;background:radial-gradient(circle at 30% 30%,rgba(255,46,99,.5),rgba(58,12,163,.05) 70%);animation-duration:11s;animation-delay:-4s}
+.bg-3d-ring{position:absolute;top:14%;left:50%;width:290px;height:290px;margin-left:-145px;border-radius:50%;border:2px solid rgba(255,215,0,.22);box-shadow:0 0 35px rgba(0,245,212,.14),inset 0 0 28px rgba(255,215,0,.1);transform:rotateX(66deg) rotateZ(0deg);animation:ringSpin3d 18s linear infinite}
+@keyframes gridMove3d{0%{background-position:0 0}100%{background-position:0 48px}}
+@keyframes orbFloat{0%{transform:translate3d(0,0,0) scale(1)}100%{transform:translate3d(18px,-24px,40px) scale(1.08)}}
+@keyframes ringSpin3d{0%{transform:rotateX(66deg) rotateZ(0deg)}100%{transform:rotateX(66deg) rotateZ(360deg)}}
+
+</style>
+</head>
+<body>
+<div class="bg-3d-wrap" aria-hidden="true">
+  <div class="bg-3d-orb o1"></div>
+  <div class="bg-3d-orb o2"></div>
+  <div class="bg-3d-orb o3"></div>
+  <div class="bg-3d-ring"></div>
+  <div class="bg-3d-grid"></div>
+</div>
+
+<div class="login-gate" id="loginGate">
+  <div class="login-box">
+    <div style="color:#ffd700;font-size:17px;font-weight:bold;margin-bottom:10px" id="loginTitle">🔐 Admin Login</div>
+    <input type="text" class="srch" id="loginIdInp" placeholder="Login ID (जैसे U_27948)" style="display:none">
+    <input type="password" class="srch" id="loginPassInp" placeholder="Password / PIN">
+    <div class="login-err" id="loginErr"></div>
+    <button class="btn d-bg" style="width:100%" onclick="handleLogin()">Login करें</button>
+  </div>
+</div>
+
+<div class="top-left">
+  <button class="menu-top-btn" onclick="openInfoMenu()" title="Menu">Menu</button>
+</div>
+<div class="top-center" id="adminBtnWrap" style="display:none">
+  <button class="admin-top-btn" onclick="openAdmin()" title="Admin Panel">🛡️ Admin</button>
+</div>
+<div class="top-right">
+  <div class="bal">💰 <span id="balVal">0</span>/-</div>
+</div>
+<div class="win-overlay" id="winOverlay"><div class="win-card" id="winText">🎉 90/- WIN! 🎉</div></div>
+<div class="live-tag" id="liveStatus">⚡ Ready</div>
+<div class="id-bar">
+  <span>ID: <b id="myIdTxt">-</b></span>
+  <button class="copy-btn" onclick="copyMyId()">Copy</button>
+</div>
+<div class="tmr" id="tmr">Game timer: 2:00</div>
+
+<div class="hbox-top">
+  <div class="htitle">पिछले 10 विनर नंबर (Live)</div>
+  <div class="hlist-horiz" id="hList"></div>
+</div>
+
+<div class="wbox">
+  <div class="ptr"></div>
+  <canvas id="wheel" width="300" height="300"></canvas>
+</div>
+
+<div class="coin-row">
+  <div class="coin-chip active" onclick="setChip(10,this)">10<span>COIN</span></div>
+  <div class="coin-chip" onclick="setChip(20,this)">20<span>COIN</span></div>
+  <div class="coin-chip" onclick="setChip(30,this)">30<span>COIN</span></div>
+  <div class="coin-chip" onclick="setChip(50,this)">50<span>COIN</span></div>
+  <div class="coin-chip" onclick="setChip(100,this)">100<span>COIN</span></div>
+</div>
+
+<div class="q-row">
+  <button class="q-btn" id="qRep" onclick="repeatBets()">🔁 Repeat</button>
+  <button class="q-btn" id="qDbl" onclick="doubleBets()">2X</button>
+  <button class="q-btn odd-c" id="qOdd" onclick="oddEvenBet(1)">एकी</button>
+  <button class="q-btn evn-c" id="qEvn" onclick="oddEvenBet(0)">बेकी</button>
+  <button class="q-btn" id="qAll" onclick="allNumbersBet()">All</button>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<div class="btn-row">
+  <button class="btn c-bg" id="cBtn" onclick="cancelBets()">❌ Cancel</button>
+  <button class="btn d-bg" id="dBtn" onclick="doneBets(true)">✅ Done</button>
+</div>
+
+<div class="modal" id="claimModal">
+  <div class="m-box">
+    <div class="m-head">
+      <span style="color:#00f5d4;font-weight:bold;font-size:15px">🎟️ टिकट रिकॉर्ड व Claim</span>
+      <button onclick="closeClaim()" style="background:#d90429;color:#fff;border:none;padding:4px 10px;border-radius:8px;font-weight:bold">✖</button>
+    </div>
+    <input type="text" class="srch" id="tSearch" placeholder="🔍 टिकट नंबर डालकर खोजें..." oninput="renderTickets()">
+    <div class="t-list" id="tList"></div>
+  </div>
+</div>
+
+<div class="modal" id="repModal">
+  <div class="m-box">
+    <div class="m-head">
+      <span style="color:#ffd700;font-weight:bold;font-size:15px">📊 30 दिन का हिसाब</span>
+      <button onclick="closeRep()" style="background:#d90429;color:#fff;border:none;padding:4px 10px;border-radius:8px;font-weight:bold">✖</button>
+    </div>
+    <select class="srch" id="dayFilter" onchange="renderRep()"></select>
+    <div class="sum-grid">
+      <div class="sum-card"><div class="sum-lbl">कॉइन गए</div><div class="sum-val" style="color:#ff4d6d" id="tOut">0/-</div></div>
+      <div class="sum-card"><div class="sum-lbl">कॉइन आए</div><div class="sum-val" style="color:#00f5d4" id="tIn">0/-</div></div>
+      <div class="sum-card"><div class="sum-lbl">नफा/नुकसान</div><div class="sum-val" id="tNet">0/-</div></div>
+    </div>
+    <div class="t-list" id="repList"></div>
+  </div>
+</div>
+
+<div class="modal" id="infoModal">
+  <div class="m-box">
+    <div class="m-head">
+      <span style="color:#00f5d4;font-weight:bold;font-size:15px">Menu</span>
+      <button onclick="closeInfoMenu()" style="background:#d90429;color:#fff;border:none;padding:4px 10px;border-radius:8px;font-weight:bold">✖</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <button class="btn p-bg" onclick="closeInfoMenu();openClaim();">🎟️ Claim</button>
+      <button class="btn d-bg" onclick="closeInfoMenu();openRep();">📊 30 दिन हिसाब</button>
+      <button class="btn" id="infoSndBtn" style="background:#32166b" onclick="toggleSound();syncInfoSndBtn();">🔊 Sound: ON</button>
+      <button class="btn c-bg" onclick="closeInfoMenu();logoutUser();">🚪 Logout</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="adminModal">
+  <div class="m-box">
+    <div class="m-head">
+      <span style="color:#ffd700;font-weight:bold;font-size:15px">🛡️ Admin Control Panel</span>
+      <button onclick="closeAdmin()" style="background:#d90429;color:#fff;border:none;padding:4px 10px;border-radius:8px;font-weight:bold">✖</button>
+    </div>
+    <div id="pinStep">
+      <span class="adm-lbl">🔐 एडमिन PIN डालें (डिफ़ॉल्ट: 1234)</span>
+      <input type="password" maxlength="4" class="srch" id="pinInp" placeholder="****" style="text-align:center;font-size:20px;letter-spacing:8px">
+      <button class="btn d-bg" style="width:100%" onclick="verifyPin()">🔓 अनलॉक करें</button>
+    </div>
+    <div id="admBody" style="display:none;overflow-y:auto">
+      <div class="adm-sec">
+        <span class="adm-lbl">📒 ID लिस्ट व कॉइन हिसाब</span>
+        <div class="adm-row" style="margin-bottom:6px">
+          <select class="srch" id="idLedgerFilter" style="margin:0" onchange="renderIdLedger()">
+            <option value="ALL">सभी ID</option>
+          </select>
+          <button class="btn p-bg" onclick="renderIdLedger()">🔄 रिफ्रेश</button>
+        </div>
+        <div id="idLedgerSummary" style="font-size:11px;color:#ffd700;font-weight:bold;margin-bottom:6px"></div>
+        <div id="idLedgerList" style="max-height:180px;overflow-y:auto;font-size:11px"></div>
+      </div>
+      <div class="adm-sec">
+        <span class="adm-lbl">🔑 ID Password Reset & Delete</span>
+        <input type="text" class="srch" id="manageUidInp" placeholder="ID लिखें (जैसे FRI_101)" style="margin-bottom:6px">
+        <div class="adm-row" style="margin-bottom:6px">
+          <input type="text" class="srch" id="resetPassInp" placeholder="नया Password (खाली = auto)" style="margin:0">
+          <button class="btn p-bg" onclick="resetUserPassword()">Password Reset</button>
+        </div>
+        <button class="btn c-bg" style="width:100%" onclick="deleteUserId()">🗑️ ID Delete करें</button>
+        <div id="manageIdStatus" style="margin-top:6px;font-size:11px;color:#00f5d4;font-weight:bold"></div>
+      </div>
+      <div class="adm-sec">
+        <span class="adm-lbl">🆔 दोस्त के लिए नयी ID व Password बनाएं</span>
+        <input type="text" class="srch" id="newFriendId" placeholder="Login ID (जैसे FRI_101, खाली = auto)" style="margin-bottom:6px">
+        <div class="adm-row" style="margin-bottom:6px">
+          <input type="text" class="srch" id="newFriendPass" placeholder="Password (खाली = auto)" style="margin:0">
+          <button class="btn p-bg" onclick="createFriendId(false)">सेव करें</button>
+        </div>
+        <div class="adm-row" style="margin-bottom:6px">
+          <button class="btn w-bg" onclick="shareFriendCreds('wa')">📲 WhatsApp</button>
+          <button class="btn p-bg" onclick="shareFriendCreds('sms')">✉️ SMS</button>
+        </div>
+        <div class="adm-row">
+          <input type="text" class="srch" id="customFriendLink" placeholder="लिंक (खाली = auto)" style="margin:0">
+          <button class="btn p-bg" onclick="copyFriendLinkOnly()">🔗 लिंक कॉपी</button>
+          <button class="btn d-bg" onclick="downloadFriendHtml()">📄 HTML फ़ाइल</button>
+        </div>
+        <div id="friendIdStatus" style="margin-top:6px;font-size:11px;color:#00f5d4;font-weight:bold;word-break:break-all"></div>
+      </div>
+      <div class="adm-sec">
+        <span class="adm-lbl">📤 किसी भी यूज़र ID पर कॉइन भेजें</span>
+        <input type="text" class="srch" id="targetUid" placeholder="यूज़र ID लिखें (खाली छोड़ें = अपनी ID)">
+        <input type="number" class="srch" id="admAmt" placeholder="कॉइन की रकम लिखें (जैसे 500)">
+        <div class="adm-row">
+          <button class="btn d-bg" onclick="sendCoinsToUser(1)">+ कॉइन भेजें</button>
+          <button class="btn c-bg" onclick="sendCoinsToUser(-1)">- कॉइन घटाएं</button>
+          <button class="btn p-bg" onclick="sendCoinsToUser(0)">बैलेंस सेट करें</button>
+        </div>
+        <div id="sendStatus" style="margin-top:6px;font-size:11px;color:#00f5d4;font-weight:bold"></div>
+      </div>
+      <div class="adm-sec">
+        <span class="adm-lbl">🔑 नया 4-अंकों का PIN बदलें</span>
+        <div class="adm-row">
+          <input type="password" maxlength="4" class="srch" id="newPinInp" placeholder="नया PIN" style="margin:0">
+          <button class="btn p-bg" onclick="changePin()">सेव करें</button>
+        </div>
+      </div>
+      <div class="adm-sec">
+        <span class="adm-lbl">🗑️ डेटा रीसेट विकल्प</span>
+        <div class="adm-row">
+          <button class="btn c-bg" onclick="clearData('rep')">रिपोर्ट साफ़</button>
+          <button class="btn c-bg" onclick="clearData('tkt')">टिकट साफ़</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="slipModal">
+  <div style="text-align:center">
+    <div class="slip-paper" id="slipPaper"></div>
+    <div class="no-print" style="margin-top:10px;display:flex;gap:8px;justify-content:center">
+      <button class="btn w-bg" onclick="shareWA()">📲 WhatsApp</button>
+      <button class="btn c-bg" onclick="document.getElementById('slipModal').style.display='none'">✖ बंद</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DEFAULT_BASE_URL = "https://nickjackwar.github.io/FinWin/";
+const firebaseConfig = {
+  apiKey: "AIzaSyDrB8G1dBTHRu9z_gMqr6P_-XByucHsfOU",
+  authDomain: "we-the-peoples.firebaseapp.com",
+  databaseURL: "https://we-the-peoples-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "we-the-peoples",
+  storageBucket: "we-the-peoples.firebasestorage.app",
+  messagingSenderId: "480426604695",
+  appId: "1:480426604695:web:95ed554d08e2f7f90fd1d2",
+  measurementId: "G-P69L0F4LMT"
+};
+
+const memStore = {};
+function readStore(k, defVal) {
+  try {
+    const v = window.localStorage.getItem(k);
+    return v !== null ? v : defVal;
+  } catch (e) {
+    return Object.prototype.hasOwnProperty.call(memStore, k) ? memStore[k] : defVal;
+  }
+}
+function writeStore(k, v) {
+  memStore[k] = String(v);
+  try { window.localStorage.setItem(k, String(v)); } catch (e) {}
+}
+function safeJson(raw, fb) {
+  try { return JSON.parse(raw); } catch (e) { return fb; }
+}
+
+let devId = "Admin";
+try {
+  const sp = new URLSearchParams(window.location.search || "");
+  const uidFromUrl = sp.get("id");
+  devId = (uidFromUrl && uidFromUrl.trim()) ? uidFromUrl.trim() : "Admin";
+  writeStore("g_dev", devId);
+} catch (e) {
+  devId = "Admin";
+}
+try { document.getElementById("myIdTxt").innerText = devId; } catch (e) {}
+
+function isAdminUser() {
+  return String(devId || "").trim().toLowerCase() === "admin";
+}
+
+function applyRoleUi() {
+  const wrap = document.getElementById("adminBtnWrap") || document.querySelector(".top-center");
+  if (wrap) wrap.style.display = isAdminUser() ? "flex" : "none";
+}
+
+function copyTextSafe(txt, onDone) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(onDone).catch(onDone);
+      return;
+    }
+  } catch (e) {}
+  onDone();
+}
+
+function copyMyId() {
+  copyTextSafe(devId, function () { alert("आपकी ID: " + devId + " कॉपी हो गई!"); });
+}
+
+function buildFriendUrl(fid) {
+  const base = DEFAULT_BASE_URL.endsWith("/") ? DEFAULT_BASE_URL : (DEFAULT_BASE_URL + "/");
+  return base + "?id=" + encodeURIComponent(fid);
+}
+
+let lastFriendCredMsg = "";
+let lastFriendLink = "";
+function getFriendLink(fid) {
+  const customInp = document.getElementById("customFriendLink");
+  const customVal = customInp ? customInp.value.trim() : "";
+  if (customVal) {
+    if (customVal.indexOf("id=") !== -1) return customVal;
+    const sep = customVal.indexOf("?") === -1 ? "?" : "&";
+    return customVal + sep + "id=" + encodeURIComponent(fid);
+  }
+  return buildFriendUrl(fid);
+}
+
+function prepareFriendCreds() {
+  if (!isAdminUser()) return "";
+  const inp = document.getElementById("newFriendId");
+  const passInp = document.getElementById("newFriendPass");
+  const clean = inp.value.trim().replace(/[^a-zA-Z0-9_-]/g, "");
+  const fid = clean || ("U_" + Math.floor(10000 + Math.random() * 90000));
+  const fpass = passInp.value.trim() || String(Math.floor(1000 + Math.random() * 9000));
+  inp.value = fid;
+  passInp.value = fpass;
+  document.getElementById("targetUid").value = fid;
+  registerIdEntry(fid, fpass);
+  const link = getFriendLink(fid);
+  lastFriendLink = link;
+  const msg = "Login ID: " + fid + " | Password: " + fpass;
+  lastFriendCredMsg = msg;
+  document.getElementById("friendIdStatus").innerText = "✅ " + msg + " | लिंक: " + link;
+  if (db) {
+    db.ref("users/" + fid + "/pass").set(fpass).catch(function () {});
+  }
+  return msg;
+}
+
+function createFriendId(copyToo) {
+  if (!isAdminUser()) return;
+  const msg = prepareFriendCreds();
+  playSnd("done");
+  if (copyToo) {
+    copyTextSafe(msg, function () { alert("नयी ID व Password कॉपी हो गया:\n" + msg); });
+  }
+}
+
+function downloadFriendHtml() {
+  if (!isAdminUser()) return;
+  const inp = document.getElementById("newFriendId");
+  const passInp = document.getElementById("newFriendPass");
+  const clean = inp.value.trim().replace(/[^a-zA-Z0-9_-]/g, "");
+  const fid = clean || ("U_" + Math.floor(10000 + Math.random() * 90000));
+  const fpass = passInp.value.trim() || String(Math.floor(1000 + Math.random() * 9000));
+  inp.value = fid;
+  passInp.value = fpass;
+  registerIdEntry(fid, fpass);
+  if (db) { db.ref("users/" + fid + "/pass").set(fpass).catch(function () {}); }
+  let htmlSrc = document.documentElement.outerHTML;
+  htmlSrc = htmlSrc.replace(/<div[^>]*id="adminBtnWrap"[^>]*>[\s\S]*?<\/div>\s*/i, "");
+  htmlSrc = htmlSrc.replace(/<div[^>]*id="adminModal"[^>]*>[\s\S]*?<\/div>\s*<div class="modal" id="slipModal">/i, "<div class=\"modal\" id=\"slipModal\">");
+  htmlSrc = htmlSrc.replace(/function isAdminUser\(\)\s*\{[\s\S]*?\n\}/, "function isAdminUser() { return false; }");
+  htmlSrc = htmlSrc.replace(/function openAdmin\(\)\s*\{[\s\S]*?\n\}/, "function openAdmin() { return; }");
+  const cleanupScript = "<script>(function(){try{var el=document.getElementById(\"loginIdInp\");if(el)el.value=\"" + fid + "\";var pe=document.getElementById(\"loginPassInp\");if(pe)pe.value=\"\";var ab=document.getElementById(\"adminBtnWrap\");if(ab)ab.remove();var am=document.getElementById(\"adminModal\");if(am)am.remove();}catch(e){}})();<\/script>";
+  htmlSrc = htmlSrc.replace("</body>", cleanupScript + "\n</body>");
+  const blob = new Blob([htmlSrc], { type: "text/html;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "game-" + fid + ".html";
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 1000);
+  document.getElementById("friendIdStatus").innerText = "✅ HTML फ़ाइल तैयार: game-" + fid + ".html (ID: " + fid + " | Pass: " + fpass + ")";
+  playSnd("done");
+}
+
+function copyFriendLinkOnly() {
+  if (!isAdminUser()) return;
+  const inp = document.getElementById("newFriendId");
+  const clean = inp.value.trim().replace(/[^a-zA-Z0-9_-]/g, "");
+  const fid = clean || "Admin";
+  const link = getFriendLink(fid);
+  lastFriendLink = link;
+  document.getElementById("friendIdStatus").innerText = "🔗 लिंक: " + link;
+  playSnd("done");
+  copyTextSafe(link, function () { alert("सिर्फ लिंक कॉपी हो गया:\n" + link); });
+}
+
+function shareFriendCreds(channel) {
+  if (!isAdminUser()) return;
+  const msg = prepareFriendCreds();
+  playSnd("done");
+  const shareText = msg + (lastFriendLink ? "\nLink: " + lastFriendLink : "");
+  const enc = encodeURIComponent(shareText);
+  if (channel === "wa") {
+    window.open("https://wa.me/?text=" + enc, "_blank");
+  } else {
+    window.location.href = "sms:?body=" + enc;
+  }
+}
+
+const cvs = document.getElementById("wheel");
+const ctx = cvs && cvs.getContext ? cvs.getContext("2d") : null;
+const cols = ["#d90429","#3a0ca3","#7209b7","#008000","#e36414","#4361ee","#b5179e","#0077b6","#9b2226","#2b9348"];
+let rot = 0, lock = false, decidedRound = 0, spunRounds = {}, activeResultRef = null, activeResultCb = null;
+let actR = Math.floor(Date.now() / 120000), selCoin = 10, popTimer = null, lastSec = -1, lastSlipTxt = "";
+let pBets = [0,0,0,0,0,0,0,0,0,0], cBets = [0,0,0,0,0,0,0,0,0,0];
+let lastBets = safeJson(readStore("g_last", "[0,0,0,0,0,0,0,0,0,0]"), [0,0,0,0,0,0,0,0,0,0]);
+let bal = Number(readStore("g_bal_" + devId, "0")) || 0;
+let adminPin = readStore("g_pin", "1234");
+let tickets = safeJson(readStore("g_tkts", "[]"), []);
+let hist = safeJson(readStore("g_hist", "[]"), []);
+let logs30 = safeJson(readStore("g_logs30", "[]"), []);
+let sndOn = readStore("g_snd", "1") !== "0", audioCtx = null;
+let db = null;
+
+function setLiveMsg(msg) {
+  try {
+    const el = document.getElementById("liveStatus");
+    if (el) el.innerText = msg;
+  } catch (e) {}
+}
+
+function syncTicketToCloud(tObj) {
+  if (!db || !tObj || !tObj.id) return;
+  db.ref("users/" + devId + "/tickets/" + tObj.id).set(tObj).catch(function () {});
+}
+
+function mergeCloudTickets(cloudObj) {
+  if (!cloudObj || typeof cloudObj !== "object") return;
+  const byId = {};
+  tickets.forEach(function (t) {
+    if (t && t.id) byId[String(t.id)] = t;
+  });
+  Object.keys(cloudObj).forEach(function (k) {
+    const ct = cloudObj[k];
+    if (!ct || !ct.id) return;
+    const key = String(ct.id);
+    const lt = byId[key];
+    if (!lt) {
+      byId[key] = ct;
+    } else {
+      if (lt.winNum === null && ct.winNum !== null) {
+        lt.winNum = ct.winNum;
+        lt.won = Number(ct.won) || 0;
+      }
+      if (ct.claimed) lt.claimed = true;
+    }
+  });
+  tickets = Object.values(byId).sort(function (a, b) { return (Number(b.ts) || 0) - (Number(a.ts) || 0); });
+  writeStore("g_tkts", JSON.stringify(tickets));
+}
+
+function reconcilePendingTickets() {
+  if (!db || !Array.isArray(tickets) || !tickets.length) return;
+  const pending = tickets.filter(function (t) {
+    return t && t.winNum === null && typeof t.rId === "number" && t.rId < actR;
+  });
+  if (!pending.length) return;
+
+  pending.forEach(function (t) {
+    const rId = t.rId;
+    db.ref("history/" + rId).get().then(function (hSnap) {
+      const hWin = hSnap.exists() ? Number(hSnap.val()) : null;
+      if (hWin && hWin >= 1 && hWin <= 10) return hWin;
+      return db.ref("rounds/" + rId + "/result/win").get().then(function (rSnap) {
+        const rWin = rSnap.exists() ? Number(rSnap.val()) : null;
+        return (rWin && rWin >= 1 && rWin <= 10) ? rWin : null;
+      });
+    }).then(function (win) {
+      if (!win) return;
+      if (t.winNum !== null) return;
+      const tWon = (Number(t.bets && t.bets[win - 1]) || 0) * 9;
+      t.winNum = win;
+      t.won = tWon;
+      writeStore("g_tkts", JSON.stringify(tickets));
+      syncTicketToCloud(t);
+      const claimModal = document.getElementById("claimModal");
+      if (claimModal && claimModal.style.display === "flex") renderTickets();
+    }).catch(function () {});
+  });
+}
+
+function playSnd(type) {
+  if (!sndOn) return;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!audioCtx) audioCtx = new AC();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const now = audioCtx.currentTime, osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    if (type === "coin") { osc.type = "sine"; osc.frequency.setValueAtTime(980, now); osc.frequency.exponentialRampToValueAtTime(1450, now + 0.08); gain.gain.setValueAtTime(0.18, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1); osc.start(now); osc.stop(now + 0.1); }
+    else if (type === "done") { osc.type = "triangle"; osc.frequency.setValueAtTime(520, now); osc.frequency.setValueAtTime(780, now + 0.08); gain.gain.setValueAtTime(0.2, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.22); osc.start(now); osc.stop(now + 0.22); }
+    else if (type === "cancel") { osc.type = "sawtooth"; osc.frequency.setValueAtTime(320, now); osc.frequency.linearRampToValueAtTime(160, now + 0.15); gain.gain.setValueAtTime(0.15, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.16); osc.start(now); osc.stop(now + 0.16); }
+    else if (type === "tick") { osc.type = "square"; osc.frequency.setValueAtTime(700, now); gain.gain.setValueAtTime(0.08, now); gain.gain.exponentialRampToValueAtTime(0.005, now + 0.04); osc.start(now); osc.stop(now + 0.04); }
+    else if (type === "beep") { osc.type = "sine"; osc.frequency.setValueAtTime(880, now); gain.gain.setValueAtTime(0.12, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08); osc.start(now); osc.stop(now + 0.08); }
+    else if (type === "win") {
+      const notes = [523, 659, 784, 1046];
+      notes.forEach(function (f, idx) {
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.connect(g); g.connect(audioCtx.destination); o.type = "triangle"; o.frequency.setValueAtTime(f, now + idx * 0.11);
+        g.gain.setValueAtTime(0.25, now + idx * 0.11); g.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.11 + 0.35);
+        o.start(now + idx * 0.11); o.stop(now + idx * 0.11 + 0.35);
+      });
+    }
+  } catch (e) {}
+}
+
+function syncInfoSndBtn() {
+  const b = document.getElementById("infoSndBtn");
+  if (b) b.innerText = sndOn ? "🔊 Sound: ON" : "🔇 Sound: OFF";
+}
+function openInfoMenu() { syncInfoSndBtn(); document.getElementById("infoModal").style.display = "flex"; }
+function closeInfoMenu() { document.getElementById("infoModal").style.display = "none"; }
+function toggleSound() { sndOn = !sndOn; writeStore("g_snd", sndOn ? "1" : "0"); syncInfoSndBtn(); if (sndOn) playSnd("coin"); }
+try { syncInfoSndBtn(); } catch (e) {}
+
+function showBal(pushToCloud) {
+  try { document.getElementById("balVal").innerText = bal; } catch (e) {}
+  writeStore("g_bal_" + devId, bal);
+  if (pushToCloud && db) {
+    db.ref("users/" + devId + "/bal").set(bal).catch(function (err) { setLiveMsg("⚠️ DB Write Err: " + (err && err.code || "err")); });
+  }
+}
+
+function attachRoundListener(rId) {
+  if (!db) return;
+  try {
+    if (activeResultRef && activeResultCb) activeResultRef.off("value", activeResultCb);
+    activeResultRef = db.ref("rounds/" + rId + "/result");
+    activeResultCb = function (snap) {
+      const val = snap.val();
+      const winNum = val && typeof val.win === "number" ? val.win : null;
+      if (winNum && winNum >= 1 && winNum <= 10 && !spunRounds[rId]) {
+        spunRounds[rId] = true;
+        decidedRound = rId;
+        runWheel(winNum, rId);
+      }
+    };
+    activeResultRef.on("value", activeResultCb, function (err) {
+      setLiveMsg("⚠️ Read Err: " + (err && err.code || "permission"));
+    });
+  } catch (e) {}
+}
+
+function loadScriptOnce(src, cb) {
+  const existing = document.querySelector('script[src="' + src + '"]');
+  if (existing) {
+    if (existing.dataset.loaded === "1") return cb();
+    existing.addEventListener("load", cb, { once: true });
+    return;
+  }
+  const s = document.createElement("script");
+  s.src = src;
+  s.async = true;
+  s.onload = function () { s.dataset.loaded = "1"; cb(); };
+  s.onerror = function () { setLiveMsg("⚡ Local Ready"); };
+  document.body.appendChild(s);
+}
+
+function initFirebaseSync() {
+  if (!firebaseConfig || !firebaseConfig.apiKey) {
+    setLiveMsg("⚡ Local Ready");
+    return;
+  }
+  const startDb = function () {
+    try {
+      if (!window.firebase) { setLiveMsg("⚡ Local Ready"); return; }
+      if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+      db = firebase.database();
+      setLiveMsg("⚡ Syncing...");
+      db.ref(".info/connected").on("value", function (snap) {
+        setLiveMsg(snap.val() ? "⚡ Live Connected" : "⚡ Local / Offline");
+        if (snap.val()) reconcilePendingTickets();
+      });
+      db.ref("users/" + devId + "/bal").on("value", function (snap) {
+        if (snap.exists() && typeof snap.val() === "number") {
+          bal = snap.val();
+          try { document.getElementById("balVal").innerText = bal; } catch (e) {}
+          writeStore("g_bal_" + devId, bal);
+        } else {
+          db.ref("users/" + devId + "/bal").set(bal).catch(function () {});
+        }
+      }, function (err) {
+        setLiveMsg("⚠️ Bal Err: " + (err && err.code || "err"));
+      });
+      db.ref("users/" + devId + "/tickets").get().then(function (snap) {
+        if (snap.exists()) {
+          mergeCloudTickets(snap.val());
+        } else if (tickets.length) {
+          tickets.forEach(syncTicketToCloud);
+        }
+        reconcilePendingTickets();
+      }).catch(function () {
+        reconcilePendingTickets();
+      });
+      if (isAdminUser()) {
+        db.ref("users").on("value", function (snap) {
+          const val = snap.val();
+          if (!val || typeof val !== "object") return;
+          Object.keys(val).forEach(function (uid) {
+            const uData = val[uid];
+            if (uData && typeof uData.bal === "number") {
+              userBalancesCache[uid] = uData.bal;
+              writeStore("g_bal_" + uid, uData.bal);
+            }
+          });
+          const admModal = document.getElementById("adminModal");
+          const admBody = document.getElementById("admBody");
+          if (admModal && admBody && admModal.style.display === "flex" && admBody.style.display !== "none") {
+            renderIdLedger();
+          }
+        });
+      }
+      db.ref("history").limitToLast(10).on("value", function (snap) {
+        const val = snap.val();
+        if (val) {
+          const entries = Object.entries(val)
+            .filter(function (pair) { return typeof pair[1] === "number" && pair[1] >= 1 && pair[1] <= 10; })
+            .sort(function (a, b) { return Number(a[0]) - Number(b[0]); })
+            .map(function (pair) { return pair[1]; });
+          if (entries.length) {
+            hist = entries.slice(-10).reverse();
+            writeStore("g_hist", JSON.stringify(hist));
+            showHist();
+          }
+        }
+      });
+      attachRoundListener(actR);
+    } catch (e) {
+      db = null;
+      setLiveMsg("⚡ Local Ready");
+    }
+  };
+
+  if (window.firebase && window.firebase.database) {
+    startDb();
+  } else {
+    loadScriptOnce("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js", function () {
+      loadScriptOnce("https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js", startDb);
+    });
+  }
+}
+
+function openAdmin() {
+  if (!isAdminUser()) return;
+  document.getElementById("pinInp").value = "";
+  document.getElementById("newFriendId").value = "";
+  document.getElementById("newFriendPass").value = "";
+  document.getElementById("customFriendLink").value = DEFAULT_BASE_URL;
+  document.getElementById("friendIdStatus").innerText = "";
+  document.getElementById("manageUidInp").value = "";
+  document.getElementById("resetPassInp").value = "";
+  document.getElementById("manageIdStatus").innerText = "";
+  document.getElementById("targetUid").value = devId;
+  document.getElementById("sendStatus").innerText = "";
+  document.getElementById("pinStep").style.display = "block";
+  document.getElementById("admBody").style.display = "none";
+  renderIdLedger();
+  document.getElementById("adminModal").style.display = "flex";
+}
+function closeAdmin() { document.getElementById("adminModal").style.display = "none"; }
+function verifyPin() {
+  if (!isAdminUser()) return;
+  if (document.getElementById("pinInp").value === adminPin) {
+    playSnd("done");
+    document.getElementById("pinStep").style.display = "none";
+    document.getElementById("admBody").style.display = "block";
+  } else { playSnd("cancel"); alert("❌ गलत PIN!"); }
+}
+
+const userBalancesCache = {};
+let coinLogs = safeJson(readStore("g_coin_logs", "[]"), []);
+let knownIds = safeJson(readStore("g_known_ids", '["Admin"]'), ["Admin"]);
+
+function registerIdEntry(uid, passVal) {
+  if (!uid) return;
+  if (knownIds.indexOf(uid) === -1) {
+    knownIds.unshift(uid);
+    writeStore("g_known_ids", JSON.stringify(knownIds));
+  }
+  if (passVal) writeStore("g_pass_" + uid, passVal);
+}
+
+function selectManageUid(uid) {
+  const mInp = document.getElementById("manageUidInp");
+  const tInp = document.getElementById("targetUid");
+  if (mInp) mInp.value = uid;
+  if (tInp) tInp.value = uid;
+}
+
+function resetUserPassword() {
+  if (!isAdminUser()) return;
+  const uid = (document.getElementById("manageUidInp").value || "").trim();
+  const statusEl = document.getElementById("manageIdStatus");
+  if (!uid) { alert("पहले ID लिखें!"); return; }
+  if (uid.toLowerCase() === "admin") { alert("Admin ID ka password yahan se reset nahi hoga (PIN change use karein)."); return; }
+
+  const rawPass = (document.getElementById("resetPassInp").value || "").trim();
+  const newPass = rawPass || String(Math.floor(1000 + Math.random() * 9000));
+
+  registerIdEntry(uid, newPass);
+  writeStore("g_pass_" + uid, newPass);
+  document.getElementById("resetPassInp").value = "";
+
+  if (db) {
+    db.ref("users/" + uid + "/pass").set(newPass).catch(function () {});
+  }
+
+  if (statusEl) statusEl.innerText = "✅ [" + uid + "] ka naya Password: " + newPass;
+  renderIdLedger();
+  playSnd("done");
+}
+
+function deleteUserId() {
+  if (!isAdminUser()) return;
+  const uid = (document.getElementById("manageUidInp").value || "").trim();
+  const statusEl = document.getElementById("manageIdStatus");
+  if (!uid) { alert("Delete karne ke liye ID लिखें!"); return; }
+  if (uid.toLowerCase() === "admin") { alert("Admin ID delete nahi ho sakti!"); return; }
+  if (!confirm("Kya aap ID [" + uid + "] aur uska local data delete karna chahte hain?")) return;
+
+  knownIds = knownIds.filter(function (x) { return x !== uid; });
+  writeStore("g_known_ids", JSON.stringify(knownIds));
+
+  delete memStore["g_pass_" + uid];
+  delete memStore["g_bal_" + uid];
+  delete userBalancesCache[uid];
+  try {
+    window.localStorage.removeItem("g_pass_" + uid);
+    window.localStorage.removeItem("g_bal_" + uid);
+  } catch (e) {}
+
+  coinLogs = coinLogs.filter(function (x) { return x.uid !== uid; });
+  writeStore("g_coin_logs", JSON.stringify(coinLogs));
+
+  if (db) {
+    db.ref("users/" + uid).remove().catch(function () {});
+    db.ref("coinLogs/" + uid).remove().catch(function () {});
+  }
+
+  if (document.getElementById("targetUid").value.trim() === uid) {
+    document.getElementById("targetUid").value = devId;
+  }
+  document.getElementById("manageUidInp").value = "";
+  if (statusEl) statusEl.innerText = "🗑️ ID [" + uid + "] delete ho gayi.";
+  renderIdLedger();
+  playSnd("cancel");
+}
+
+function recordCoinLog(uid, mode, amount, prevBal, nextBal) {
+  const d = new Date();
+  const entry = {
+    ts: Date.now(),
+    dt: d.getDate() + "/" + (d.getMonth() + 1) + "/" + d.getFullYear(),
+    tm: d.getHours() + ":" + (d.getMinutes() < 10 ? "0" : "") + d.getMinutes(),
+    uid: uid,
+    mode: mode,
+    amt: amount,
+    prev: prevBal,
+    next: nextBal
+  };
+  coinLogs.unshift(entry);
+  if (coinLogs.length > 300) coinLogs.length = 300;
+  writeStore("g_coin_logs", JSON.stringify(coinLogs));
+  if (db) {
+    db.ref("coinLogs/" + uid).push(entry).catch(function () {});
+  }
+}
+
+function renderIdLedger() {
+  const sel = document.getElementById("idLedgerFilter");
+  const sumEl = document.getElementById("idLedgerSummary");
+  const listEl = document.getElementById("idLedgerList");
+  if (!sel || !sumEl || !listEl) return;
+
+  const prevSel = sel.value || "ALL";
+  const idsSet = new Set(knownIds);
+  coinLogs.forEach(function (x) { if (x && x.uid) idsSet.add(x.uid); });
+  const ids = Array.from(idsSet);
+  sel.innerHTML = '<option value="ALL">सभी ID (' + ids.length + ')</option>';
+  ids.forEach(function (uid) {
+    const o = document.createElement("option");
+    o.value = uid;
+    o.innerText = uid;
+    sel.appendChild(o);
+  });
+  sel.value = ids.indexOf(prevSel) !== -1 ? prevSel : "ALL";
+
+  const selectedUid = sel.value;
+  const filteredLogs = selectedUid === "ALL" ? coinLogs : coinLogs.filter(function (x) { return x.uid === selectedUid; });
+  let totalSent = 0, totalDed = 0;
+  filteredLogs.forEach(function (x) {
+    if (x.mode === 1) totalSent += Number(x.amt) || 0;
+    else if (x.mode === -1) totalDed += Number(x.amt) || 0;
+  });
+
+  if (selectedUid === "ALL") {
+    const idSummaryRows = ids.map(function (uid) {
+      const latestLog = coinLogs.find(function (x) { return x.uid === uid; });
+      const b = uid === devId
+        ? bal
+        : (typeof userBalancesCache[uid] === "number"
+            ? userBalancesCache[uid]
+            : (latestLog ? Number(latestLog.next) || 0 : (Number(readStore("g_bal_" + uid, "0")) || 0)));
+      const sent = coinLogs.filter(function (x) { return x.uid === uid && x.mode === 1; }).reduce(function (s, x) { return s + (Number(x.amt) || 0); }, 0);
+      const p = readStore("g_pass_" + uid, "-");
+      const actions = uid.toLowerCase() === "admin"
+        ? ''
+        : ' <button class="copy-btn" onclick="selectManageUid(\'' + uid + '\')">Reset</button> <button class="copy-btn" style="background:#ff4d6d;color:#fff" onclick="document.getElementById(\'manageUidInp\').value=\'' + uid + '\';deleteUserId();">Del</button>';
+      return '<div class="log-item"><span><b>' + uid + '</b> <span style="color:#aaa">(Pass: ' + p + ')</span></span><span>भेजे: <b style="color:#00f5d4">+' + sent + '/-</b> | Bal: <b>' + b + '/-</b>' + actions + '</span></div>';
+    }).join("");
+    sumEl.innerText = "कुल ID: " + ids.length + " | कुल भेजे: +" + totalSent + "/- | घटाए: -" + totalDed + "/-";
+    listEl.innerHTML = idSummaryRows || '<div style="color:#aaa">कोई ID नहीं</div>';
+  } else {
+    const b = selectedUid === devId ? bal : (Number(readStore("g_bal_" + selectedUid, "0")) || 0);
+    const p = readStore("g_pass_" + selectedUid, "-");
+    sumEl.innerText = selectedUid + " (Pass: " + p + ") | भेजे: +" + totalSent + "/- | घटाए: -" + totalDed + "/- | Bal: " + b + "/-";
+    listEl.innerHTML = filteredLogs.length ? filteredLogs.map(function (x) {
+      const tag = x.mode === 1 ? '<span style="color:#00f5d4">+' + x.amt + '/-</span>' : (x.mode === -1 ? '<span style="color:#ff4d6d">-' + x.amt + '/-</span>' : '<span style="color:#ffd700">Set ' + x.amt + '/-</span>');
+      return '<div class="log-item"><span>' + x.dt + ' ' + x.tm + '</span><span>' + tag + ' (' + x.prev + ' → <b>' + x.next + '/-</b>)</span></div>';
+    }).join("") : '<div style="color:#aaa">इस ID का कोई कॉइन रिकॉर्ड नहीं है</div>';
+  }
+}
+
+function sendCoinsToUser(mode) {
+  if (!isAdminUser()) return;
+  const rawId = document.getElementById("targetUid").value.trim();
+  const targetId = rawId || devId;
+  const v = Number(document.getElementById("admAmt").value);
+  if (isNaN(v) || v < 0) { alert("सही कॉइन रकम लिखें!"); return; }
+  registerIdEntry(targetId, "");
+
+  const applyUpdate = function (curBal) {
+    if (mode === 1) return curBal + v;
+    if (mode === -1) return Math.max(0, curBal - v);
+    return v;
+  };
+
+  if (db) {
+    const prevKnown = targetId === devId ? bal : (Number(readStore("g_bal_" + targetId, "0")) || 0);
+    db.ref("users/" + targetId + "/bal").transaction(function (cur) { return applyUpdate(Number(cur) || 0); }, function (err, committed, snap) {
+      if (err) { document.getElementById("sendStatus").innerText = "❌ DB Error: " + (err.code || err.message); return; }
+      const nextVal = snap && snap.exists() ? snap.val() : applyUpdate(prevKnown);
+      userBalancesCache[targetId] = nextVal;
+      writeStore("g_bal_" + targetId, nextVal);
+      if (targetId === devId) { bal = nextVal; showBal(false); }
+      recordCoinLog(targetId, mode, v, prevKnown, nextVal);
+      renderIdLedger();
+      document.getElementById("admAmt").value = "";
+      document.getElementById("sendStatus").innerText = "✅ ID [" + targetId + "] का नया बैलेंस: " + nextVal + "/-";
+      playSnd("done");
+    });
+  } else {
+    const curBal = targetId === devId ? bal : (Number(readStore("g_bal_" + targetId, "0")) || 0);
+    const nextVal = applyUpdate(curBal);
+    writeStore("g_bal_" + targetId, nextVal);
+    if (targetId === devId) { bal = nextVal; showBal(false); }
+    recordCoinLog(targetId, mode, v, curBal, nextVal);
+    renderIdLedger();
+    document.getElementById("admAmt").value = "";
+    document.getElementById("sendStatus").innerText = "✅ ID [" + targetId + "] का नया बैलेंस: " + nextVal + "/-";
+    playSnd("done");
+  }
+}
+
+function changePin() {
+  if (!isAdminUser()) return;
+  const np = document.getElementById("newPinInp").value.trim();
+  if (np.length !== 4 || isNaN(np)) { alert("4-अंकों का नंबर PIN डालें!"); return; }
+  adminPin = np; writeStore("g_pin", adminPin);
+  document.getElementById("newPinInp").value = "";
+  playSnd("done"); alert("✅ नया PIN सेव हो गया!");
+}
+function clearData(type) {
+  if (!isAdminUser()) return;
+  if (type === "rep") { logs30 = []; writeStore("g_logs30", "[]"); alert("✅ 30 दिन की रिपोर्ट साफ़ हो गई!"); }
+  else if (type === "tkt") { tickets = []; writeStore("g_tkts", "[]"); alert("✅ सभी टिकट रिकॉर्ड साफ़ हो गए!"); }
+  playSnd("cancel");
+}
+
+function cleanOld() {
+  const cut = Date.now() - (30 * 24 * 60 * 60 * 1000);
+  logs30 = logs30.filter(function (x) { return x.ts && x.ts >= cut; });
+  tickets = tickets.filter(function (x) { return x.ts && x.ts >= cut; });
+  writeStore("g_logs30", JSON.stringify(logs30)); writeStore("g_tkts", JSON.stringify(tickets));
+}
+cleanOld();
+
+function setChip(val, el) { selCoin = val; playSnd("coin"); document.querySelectorAll(".coin-chip").forEach(function (c) { c.classList.remove("active"); }); el.classList.add("active"); }
+function getPending() { let s = 0; for (let i = 0; i < 10; i++) s += pBets[i]; return s; }
+
+function repeatBets() { if (lock) return; let tot = 0; for (let i = 0; i < 10; i++) tot += lastBets[i]; if (tot === 0 || tot > bal) return; pBets = lastBets.slice(); playSnd("coin"); drawGrid(); }
+function doubleBets() { if (lock) return; const cur = getPending(); if (cur === 0 || (cur * 2) > bal) return; for (let i = 0; i < 10; i++) pBets[i] *= 2; playSnd("coin"); drawGrid(); }
+function oddEvenBet(rem) {
+  if (lock) return;
+  if ((getPending() + selCoin * 5) > bal) { alert("बैलेंस कम है!"); return; }
+  for (let i = 0; i < 10; i++) if ((i + 1) % 2 === rem) pBets[i] += selCoin;
+  playSnd("coin"); drawGrid();
+}
+function allNumbersBet() { if (lock) return; if ((getPending() + selCoin * 10) > bal) return; for (let i = 0; i < 10; i++) pBets[i] += selCoin; playSnd("coin"); drawGrid(); }
+
+function triggerWin(amt) {
+  playSnd("win");
+  const ov = document.getElementById("winOverlay");
+  document.getElementById("winText").innerText = "🎉 " + amt + "/- WIN! 🎉";
+  ov.classList.add("active");
+  if (popTimer) clearTimeout(popTimer);
+  popTimer = setTimeout(function () { ov.classList.remove("active"); }, 5000);
+}
+
+function showHist() {
+  try {
+    const el = document.getElementById("hList");
+    if (!el) return;
+    el.innerHTML = hist.length ? "" : '<span style="font-size:10px;color:#aaa">कोई रिकॉर्ड नहीं</span>';
+    hist.forEach(function (n, i) { const d = document.createElement("div"); d.className = "hbadge" + (i === 0 ? " top" : ""); d.innerText = n; el.appendChild(d); });
+  } catch (e) {}
+}
+
+function drawWheel() {
+  try {
+    if (!ctx) return;
+    const ang = (2 * Math.PI) / 10;
+    for (let i = 0; i < 10; i++) {
+      const a = i * ang - Math.PI / 2;
+      ctx.beginPath(); ctx.moveTo(150, 150); ctx.arc(150, 150, 150, a, a + ang);
+      ctx.fillStyle = cols[i]; ctx.fill(); ctx.strokeStyle = "#ffd700"; ctx.stroke();
+      ctx.save(); ctx.translate(150, 150); ctx.rotate(a + ang / 2); ctx.textAlign = "right";
+      ctx.fillStyle = i % 2 === 0 ? "#ffd700" : "#fff"; ctx.font = "bold 24px sans-serif";
+      ctx.fillText(i + 1, 125, 9); ctx.restore();
+    }
+  } catch (e) {}
+}
+
+function drawGrid() {
+  try {
+    const g = document.getElementById("grid");
+    if (!g) return;
+    g.innerHTML = "";
+    document.getElementById("cBtn").className = "btn c-bg" + (lock ? " lock" : "");
+    document.getElementById("dBtn").className = "btn d-bg" + (lock ? " lock" : "");
+    document.getElementById("qRep").className = "q-btn" + (lock ? " lock" : "");
+    document.getElementById("qDbl").className = "q-btn" + (lock ? " lock" : "");
+    document.getElementById("qOdd").className = "q-btn odd-c" + (lock ? " lock" : "");
+    document.getElementById("qEvn").className = "q-btn evn-c" + (lock ? " lock" : "");
+    document.getElementById("qAll").className = "q-btn" + (lock ? " lock" : "");
+    for (let i = 0; i < 10; i++) {
+      const c = document.createElement("div"); c.className = "card" + (lock ? " lock" : "");
+      c.onclick = (function (idx) {
+        return function () { if (!lock && (getPending() + selCoin) <= bal) { pBets[idx] += selCoin; playSnd("coin"); drawGrid(); } };
+      })(i);
+      const d1 = document.createElement("div"); d1.className = i % 2 === 0 ? "gold" : "white"; d1.innerText = i + 1;
+      const d2 = document.createElement("div"); d2.className = "amt"; d2.innerText = pBets[i] + "/-";
+      c.appendChild(d1); c.appendChild(d2); g.appendChild(c);
+    }
+  } catch (e) {}
+}
+function cancelBets() { if (!lock) { pBets = [0,0,0,0,0,0,0,0,0,0]; playSnd("cancel"); drawGrid(); } }
+
+function doneBets(showMsg) {
+  if (lock) return null;
+  const tot = getPending();
+  if (tot === 0 || bal < tot) { if (showMsg) alert("बैलेंस कम है या नंबर नहीं चुना गया!"); return null; }
+  bal -= tot;
+  const snap = pBets.slice();
+  lastBets = snap.slice(); writeStore("g_last", JSON.stringify(lastBets));
+  for (let i = 0; i < 10; i++) { if (pBets[i] > 0) { cBets[i] += pBets[i]; pBets[i] = 0; } }
+  const d = new Date(), dtStr = d.getDate() + "/" + (d.getMonth() + 1) + "/" + d.getFullYear(), tmStr = d.getHours() + ":" + (d.getMinutes() < 10 ? "0" : "") + d.getMinutes();
+  const tId = Math.floor(100000 + Math.random() * 900000);
+  const tObj = { id: tId, rId: actR, ts: Date.now(), dt: dtStr, tm: tmStr, bets: snap, tot: tot, winNum: null, won: 0, claimed: false };
+  tickets.unshift(tObj); writeStore("g_tkts", JSON.stringify(tickets));
+  syncTicketToCloud(tObj);
+  if (db) {
+    const roundTotal = tickets
+      .filter(function (t) { return t.rId === actR; })
+      .reduce(function (acc, t) {
+        for (let i = 0; i < 10; i++) acc[i] += Number(t.bets[i]) || 0;
+        return acc;
+      }, [0,0,0,0,0,0,0,0,0,0]);
+    db.ref("rounds/" + actR + "/bets/" + devId).set({ uid: devId, bets: roundTotal, ts: Date.now() }).catch(function (err) {
+      setLiveMsg("⚠️ Bet Sync Err: " + (err && err.code || "err"));
+    });
+  }
+  playSnd("done"); showBal(true); drawGrid();
+  if (showMsg) alert("✅ टिकट #" + tId + " सेव हो गया!");
+  return tObj;
+}
+
+function shareWA() {
+  if (!lastSlipTxt) return;
+  window.open("https://wa.me/?text=" + encodeURIComponent(lastSlipTxt), "_blank");
+}
+
+function openClaim() {
+  document.getElementById("tSearch").value = "";
+  reconcilePendingTickets();
+  renderTickets();
+  document.getElementById("claimModal").style.display = "flex";
+}
+function closeClaim() { document.getElementById("claimModal").style.display = "none"; }
+function claimTicket(id) {
+  const idx = tickets.findIndex(function (t) { return t.id === id; });
+  if (idx !== -1 && !tickets[idx].claimed && tickets[idx].won > 0) {
+    tickets[idx].claimed = true;
+    const prevBal = bal;
+    bal += tickets[idx].won;
+    recordCoinLog(devId, 1, tickets[idx].won, prevBal, bal);
+    showBal(true);
+    playSnd("done");
+    writeStore("g_tkts", JSON.stringify(tickets));
+    syncTicketToCloud(tickets[idx]);
+    renderTickets();
+  }
+}
+
+function renderTickets() {
+  const q = document.getElementById("tSearch").value.trim();
+  const list = q ? tickets.filter(function (t) { return String(t.id).indexOf(q) !== -1; }) : tickets;
+  const el = document.getElementById("tList");
+  el.innerHTML = list.length ? "" : '<div style="text-align:center;color:#aaa;padding:15px">कोई टिकट नहीं मिला</div>';
+  list.forEach(function (t) {
+    let nums = ""; for (let i = 0; i < 10; i++) if (t.bets[i] > 0) nums += "नंबर " + (i + 1) + ": <b>" + t.bets[i] + "/-</b>  ";
+    let st = t.winNum === null ? '<span style="color:#ffd700">⏳ राउंड चल रहा है</span>' :
+      (t.won > 0 && !t.claimed ? '<button class="clm-btn" onclick="claimTicket(' + t.id + ')">🎉 Claim करें (+' + t.won + '/-)</button>' :
+      (t.won > 0 ? '<span style="color:#00f5d4;font-weight:bold">✅ Claimed (+' + t.won + '/-)</span>' : '<span style="color:#ff4d6d">❌ हारा (विनर: ' + t.winNum + ')</span>'));
+    const card = document.createElement("div"); card.className = "t-card";
+    card.innerHTML = '<div class="t-top"><span>टिकट #' + t.id + '</span><span>' + t.dt + ' ' + t.tm + '</span></div><div>' + nums + '</div><div class="t-foot"><span>कुल: <b>' + t.tot + '/-</b></span>' + st + '</div>';
+    el.appendChild(card);
+  });
+}
+
+function openRep() {
+  cleanOld();
+  const sel = document.getElementById("dayFilter"), dates = [];
+  logs30.forEach(function (x) { if (dates.indexOf(x.dt) === -1) dates.push(x.dt); });
+  sel.innerHTML = '<option value="ALL">📅 सभी 30 दिनों का कुल हिसाब</option>';
+  dates.forEach(function (d) { const o = document.createElement("option"); o.value = d; o.innerText = "📆 तारीख: " + d; sel.appendChild(o); });
+  renderRep(); document.getElementById("repModal").style.display = "flex";
+}
+function closeRep() { document.getElementById("repModal").style.display = "none"; }
+
+function renderRep() {
+  const val = document.getElementById("dayFilter").value;
+  const arr = val === "ALL" ? logs30 : logs30.filter(function (x) { return x.dt === val; });
+  let out = 0, inc = 0; arr.forEach(function (x) { out += x.b; inc += x.w; });
+  document.getElementById("tOut").innerText = out + "/-"; document.getElementById("tIn").innerText = inc + "/-";
+  const net = inc - out, elNet = document.getElementById("tNet");
+  elNet.innerText = (net >= 0 ? "+" : "") + net + "/-"; elNet.style.color = net >= 0 ? "#00f5d4" : "#ff4d6d";
+  const lst = document.getElementById("repList");
+  lst.innerHTML = arr.length ? "" : '<div style="text-align:center;color:#aaa;padding:15px">कोई रिकॉर्ड नहीं है</div>';
+  arr.forEach(function (x) {
+    const r = document.createElement("div"); r.className = "log-item";
+    const wTxt = x.w > 0 ? '<span style="color:#00f5d4">आए: +' + x.w + '/-</span>' : '<span style="color:#aaa">आए: 0/-</span>';
+    r.innerHTML = '<span>' + x.dt + ' (' + x.tm + ') | विनर: <b>' + x.n + '</b></span><span>गए: <b style="color:#ff4d6d">-' + x.b + '/-</b> | ' + wTxt + '</span>';
+    lst.appendChild(r);
+  });
+}
+
+function pickFromTotals(totals, rId) {
+  let minV = Math.min.apply(null, totals), cand = [];
+  for (let i = 0; i < 10; i++) if (totals[i] === minV) cand.push(i + 1);
+  return cand[(rId * 3 + 1) % cand.length];
+}
+
+function ensureRoundResult(rId) {
+  if (decidedRound === rId) return;
+  decidedRound = rId;
+  if (db && db.ref("rounds/" + rId + "/result").get) {
+    db.ref("rounds/" + rId + "/result").get().then(function (resSnap) {
+      if (resSnap.exists() && typeof resSnap.val().win === "number") {
+        const w = resSnap.val().win;
+        if (!spunRounds[rId]) { spunRounds[rId] = true; runWheel(w, rId); }
+        return null;
+      }
+      return db.ref("rounds/" + rId + "/bets").get();
+    }).then(function (betsSnap) {
+      if (!betsSnap) return;
+      const totals = [0,0,0,0,0,0,0,0,0,0];
+      if (betsSnap.exists()) {
+        betsSnap.forEach(function (child) {
+          const bArr = child.val() && child.val().bets;
+          if (Array.isArray(bArr) && bArr.length === 10) {
+            for (let i = 0; i < 10; i++) totals[i] += Number(bArr[i]) || 0;
+          }
+        });
+      }
+      const win = pickFromTotals(totals, rId);
+      db.ref("rounds/" + rId + "/result").transaction(function (cur) { return cur || { win: win, ts: Date.now() }; }).catch(function () {});
+      db.ref("history/" + rId).transaction(function (cur) { return (typeof cur === "number" ? cur : win); }).catch(function () {});
+    }).catch(function () {
+      const fallbackWin = pickFromTotals(cBets, rId);
+      if (!spunRounds[rId]) { spunRounds[rId] = true; runWheel(fallbackWin, rId); }
+    });
+    return;
+  }
+  const fallbackWin = pickFromTotals(cBets, rId);
+  if (!spunRounds[rId]) { spunRounds[rId] = true; runWheel(fallbackWin, rId); }
+}
+
+function runWheel(win, rId) {
+  try {
+    let rBet = 0; for (let i = 0; i < 10; i++) rBet += cBets[i];
+    const won = cBets[win - 1] * 9;
+
+    const sliceCenter = (win - 1) * 36 + 18;
+    const targetAngle = (360 - sliceCenter) % 360;
+    const currentMod = ((rot % 360) + 360) % 360;
+    const diff = (targetAngle - currentMod + 360) % 360;
+
+    rot += 1440 + diff;
+    if (cvs) cvs.style.transform = "rotate(" + rot + "deg)";
+    const tickInt = setInterval(function () { playSnd("tick"); }, 140);
+    setTimeout(function () {
+      clearInterval(tickInt);
+      let ticketWinTotal = 0;
+      tickets.forEach(function (t) {
+        if (t.rId === rId && t.winNum === null) {
+          const tWon = (Number(t.bets[win - 1]) || 0) * 9;
+          t.winNum = win;
+          t.won = tWon;
+          if (tWon > 0 && !t.claimed) {
+            t.claimed = true;
+            ticketWinTotal += tWon;
+          }
+          syncTicketToCloud(t);
+        }
+      });
+      const creditAmt = ticketWinTotal > 0 ? ticketWinTotal : won;
+      if (creditAmt > 0) {
+        const prevBal = bal;
+        bal += creditAmt;
+        userBalancesCache[devId] = bal;
+        recordCoinLog(devId, 1, creditAmt, prevBal, bal);
+        showBal(true);
+        triggerWin(creditAmt);
+      }
+      writeStore("g_tkts", JSON.stringify(tickets));
+      if (rBet > 0) {
+        const d = new Date();
+        logs30.unshift({ ts: Date.now(), dt: d.getDate() + "/" + (d.getMonth() + 1) + "/" + d.getFullYear(), tm: d.getHours() + ":" + (d.getMinutes() < 10 ? "0" : "") + d.getMinutes(), n: win, b: rBet, w: won });
+        writeStore("g_logs30", JSON.stringify(logs30));
+      }
+      if (!db) {
+        hist.unshift(win);
+        if (hist.length > 10) hist.pop();
+        writeStore("g_hist", JSON.stringify(hist));
+        showHist();
+      }
+    }, 4000);
+  } catch (e) {}
+}
+
+function tickTimer() {
+  try {
+    const now = Date.now(), rId = Math.floor(now / 120000), left = 120 - Math.floor((now % 120000) / 1000);
+    if (rId !== actR) {
+      actR = rId;
+      pBets = [0,0,0,0,0,0,0,0,0,0];
+      cBets = [0,0,0,0,0,0,0,0,0,0];
+      drawGrid();
+      attachRoundListener(rId);
+      reconcilePendingTickets();
+    }
+    const m = Math.floor(left / 60), s = left % 60, t = m + ":" + (s < 10 ? "0" : "") + s;
+    const tmrEl = document.getElementById("tmr");
+    if (left <= 10 && left > 4 && lastSec !== left) { lastSec = left; playSnd("beep"); }
+    if (left > 10) {
+      if (lock) { lock = false; drawGrid(); }
+      if (tmrEl) tmrEl.innerText = "Game timer: " + t;
+    } else if (left > 4) {
+      if (!lock) { lock = true; pBets = [0,0,0,0,0,0,0,0,0,0]; drawGrid(); }
+      if (tmrEl) tmrEl.innerText = "Game timer: " + t;
+      if (decidedRound !== rId) ensureRoundResult(rId);
+    } else {
+      lock = true; pBets = [0,0,0,0,0,0,0,0,0,0]; drawGrid();
+      if (tmrEl) tmrEl.innerText = "Game timer: " + t;
+      if (decidedRound !== rId) ensureRoundResult(rId);
+    }
+  } catch (e) {}
+}
+
+let gameBooted = false;
+
+function getUrlUid() {
+  try {
+    const sp = new URLSearchParams(window.location.search || "");
+    return (sp.get("id") || "").trim();
+  } catch (e) {
+    return "";
+  }
+}
+
+function isNewIdLink() {
+  return !!getUrlUid();
+}
+
+function getInitialId() {
+  const uidFromUrl = getUrlUid();
+  if (uidFromUrl) return uidFromUrl;
+  return "Admin";
+}
+
+function bootGame(activeUid) {
+  if (gameBooted) return;
+  gameBooted = true;
+  document.getElementById("loginGate").style.display = "none";
+  devId = (activeUid || getInitialId()).trim() || "Admin";
+  writeStore("g_dev", devId);
+  registerIdEntry(devId, "");
+  bal = Number(readStore("g_bal_" + devId, "0")) || 0;
+  document.getElementById("myIdTxt").innerText = devId;
+  applyRoleUi();
+  showBal(false); drawWheel(); drawGrid(); showHist(); tickTimer();
+  setInterval(tickTimer, 300);
+  initFirebaseSync();
+}
+
+function verifyUserPass(uid, pass, cb) {
+  if (uid === "Admin" && pass === adminPin) return cb(true);
+  const localPass = readStore("g_pass_" + uid, "");
+  if (localPass && localPass === pass) return cb(true);
+
+  const finishFirebase = function (dbInst) {
+    if (!dbInst) return cb(false);
+    dbInst.ref("users/" + uid + "/pass").get().then(function (snap) {
+      const dbPass = snap.exists() ? String(snap.val()) : "";
+      if (dbPass && dbPass === pass) {
+        writeStore("g_pass_" + uid, dbPass);
+        registerIdEntry(uid, dbPass);
+        cb(true);
+      } else {
+        cb(false);
+      }
+    }).catch(function () { cb(false); });
+  };
+
+  if (db) return finishFirebase(db);
+  if (window.firebase && firebaseConfig && firebaseConfig.apiKey) {
+    loadScriptOnce("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js", function () {
+      loadScriptOnce("https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js", function () {
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        finishFirebase(firebase.database());
+      });
+    });
+  } else {
+    cb(false);
+  }
+}
+
+function handleLogin() {
+  const isFriend = isNewIdLink();
+  const idInp = document.getElementById("loginIdInp");
+  const uid = isFriend ? ((idInp && idInp.value) || getUrlUid()).trim() : "Admin";
+  const pass = (document.getElementById("loginPassInp").value || "").trim();
+  const errEl = document.getElementById("loginErr");
+  if (isFriend && !uid) { errEl.innerText = "Login ID daalein"; return; }
+  if (!pass) { errEl.innerText = "Password / PIN daalein"; return; }
+  errEl.innerText = "Checking...";
+  verifyUserPass(uid, pass, function (ok) {
+    if (!ok) { errEl.innerText = isFriend ? "❌ Galat ID ya Password" : "❌ Galat Password / PIN"; return; }
+    try {
+      sessionStorage.setItem("g_auth_user", uid);
+      sessionStorage.setItem("g_auth_admin", uid === "Admin" ? "1" : "0");
+    } catch (e) {}
+    writeStore("g_auth_user", uid);
+    errEl.innerText = "";
+    bootGame(uid);
+  });
+}
+
+function logoutUser() {
+  try {
+    sessionStorage.removeItem("g_auth_admin");
+    sessionStorage.removeItem("g_auth_user");
+  } catch (e) {}
+  writeStore("g_auth_user", "");
+  location.reload();
+}
+
+(function initGate() {
+  const urlId = getUrlUid();
+  const idInp = document.getElementById("loginIdInp");
+  const passInp = document.getElementById("loginPassInp");
+  const titleEl = document.getElementById("loginTitle");
+  if (urlId) {
+    if (titleEl) titleEl.innerText = "🔐 Game Login";
+    if (idInp) {
+      idInp.style.display = "block";
+      idInp.value = urlId;
+    }
+    if (passInp) passInp.value = "";
+    return;
+  }
+  if (titleEl) titleEl.innerText = "🔐 Admin Login";
+  if (idInp) {
+    idInp.style.display = "none";
+    idInp.value = "Admin";
+  }
+  let sessUser = "";
+  try { sessUser = sessionStorage.getItem("g_auth_user") || ""; } catch (e) {}
+  if (sessUser === "Admin") {
+    bootGame("Admin");
+  }
+})();
+</script>
+</body>
+</html>
